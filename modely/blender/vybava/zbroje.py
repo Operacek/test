@@ -57,7 +57,7 @@ def deska(O, th0, th1, h0, h1, off, mat, nu=14, nv=10, bind=None, **k):
     if flip and rl: r0 = rl; rl = lambda u, v, e: r0(1 - u, v, e)
     if flip and 'open' in k: q = k['open']; k['open'] = (q[1], q[0], q[2], q[3])
     d = plat(g, nu, nv, mat, relief=rl, **k); d.bind = bind if bind is not None else {'sub': O.bones}; return d
-TH = lambda deg: math.radians(deg)
+TH = lambda deg: math.radians(deg) if np.ndim(deg) == 0 else np.radians(deg)
 
 class Dilna:
     """Jeden set na jednom těle. Díly v levo se samy zrcadlí vpravo."""
@@ -113,7 +113,7 @@ class Dilna:
         T = s.T; yA = T.Y(5); yd = T.Y(dole); k = s.k
         def horni(u): a = np.abs(u * 2 - 1); return yA + .062 * k - vystrih * k * np.exp(-(a / .28)**2) * 1.0 - (.155 * k) * ss(.52, .90, a)
         def dolni(u): return yd + .016 * np.cos((u * 2 - 1) * 2.2) * -1 + .012
-        of = lambda u, v: off + .011 * ss(.55, .95, v) * ss(.25, .8, np.abs(u * 2 - 1)) + kyl * np.exp(-((u - .5) / .035)**2) * ss(.05, .3, v) * ss(1., .7, v) + sval * np.exp(-((np.abs(u - .5) - .19) / .12)**2) * ss(.35, .7, v) * ss(1, .8, v)
+        of = lambda u, v: off + .017 * ss(.50, .95, v) * ss(.20, .75, np.abs(u * 2 - 1)) + kyl * np.exp(-((u - .5) / .035)**2) * ss(.05, .3, v) * ss(1., .7, v) + sval * np.exp(-((np.abs(u - .5) - .19) / .12)**2) * ss(.35, .7, v) * ss(1, .8, v)
         s.S(deska(s.trup, TH(-sir), TH(sir), dolni, horni, of, mat, 34, nv, lem=.013, vyska=.0032, tl=.006))
         if zada: s.S(deska(s.trup, TH(180 - 84), TH(180 + 84), lambda u: dolni(u), lambda u: yA + .070 * k - .030 * k * np.exp(-((u * 2 - 1) / .3)**2) - .165 * k * ss(.52, .92, np.abs(u * 2 - 1)), lambda u, v: off * .85 - .004 + .016 * ss(.5, .95, v), mat, 28, 14, lem=.013, vyska=.0032, tl=.006))
         return s

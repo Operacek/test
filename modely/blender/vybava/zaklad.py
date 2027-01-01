@@ -28,7 +28,7 @@ class Dil:
         s.v = np.asarray(v, float).reshape(-1, 3); s.f = [tuple(int(i) for i in q) for q in f]; s.mat = mat if isinstance(mat, list) else [mat] * len(s.f); n = len(s.v)
         s.edge = np.full(n, 1.) if edge is None else np.asarray(edge, float).ravel(); s.par = np.zeros((n, 2)) if par is None else np.asarray(par, float).reshape(-1, 2); s.bind = bind; s.flat = False
         if len(s.edge) != n or len(s.par) != n: raise Exception(f'{mat}: bodu {n}, okraju {len(s.edge)}, rozmeru {len(s.par)}')
-    def copy(s): d = Dil(s.v.copy(), s.f, list(s.mat), s.edge.copy(), s.par.copy(), s.bind); d.flat = s.flat; return d
+    def copy(s): d = Dil(s.v.copy(), s.f, list(s.mat), s.edge.copy(), s.par.copy(), s.bind); d.flat = s.flat; [setattr(d, k, getattr(s, k)) for k in ('slot', 'pohl', 'telo') if hasattr(s, k)]; return d
     def move(s, *p): s.v = s.v + V(*p); return s
     def scale(s, *k): s.v = s.v * (V(*k) if len(k) == 3 else k[0]); return s.flip() if len(k) == 3 and np.prod(k) < 0 else s
     def flip(s): s.f = [q[::-1] for q in s.f]; return s
@@ -281,7 +281,7 @@ def zapec(o, size, out, vz=24):
             M = MAT[q]; nt = M['m'].node_tree; t = M.get('tex') or nt.nodes.new('ShaderNodeTexImage'); M['tex'] = t; t.image = im; nt.nodes.active = t; s = M['out'].inputs[0]; [nt.links.remove(l) for l in list(s.links)]
             if k == 'n': nt.links.new(M['bsdf'].outputs[0], s)
             else: em = M.get('em') or nt.nodes.new('ShaderNodeEmission'); M['em'] = em; [nt.links.remove(l) for l in list(em.inputs[0].links)]; nt.links.new((M['col'] if k == 'b' else M['orm']).o, em.inputs[0]); nt.links.new(em.outputs[0], s)
-        bpy.ops.object.bake(type='NORMAL' if k == 'n' else 'EMIT'); L[k] = im; st = sc.render.image_settings; st.file_format = 'WEBP'; st.color_mode = 'RGB'; st.quality = {'b': 86, 'n': 88, 'o': 82}[k]; im.file_format = 'WEBP'; im.filepath_raw = f'{out}_{k}.webp'; im.save(quality=st.quality)
+        bpy.ops.object.bake(type='NORMAL' if k == 'n' else 'EMIT'); L[k] = im; st = sc.render.image_settings; st.file_format = 'WEBP'; st.color_mode = 'RGB'; st.quality = ({'b': 86, 'n': 88, 'o': 82} if size != 1280 else {'b': 78, 'n': 79, 'o': 72})[k]; im.file_format = 'WEBP'; im.filepath_raw = f'{out}_{k}.webp'; im.save(quality=st.quality)
     return L
 def kontrola(o, im, own, dily):
     """Vypíše díly, které vyšly po zapečení skoro černé, tedy nejspíš naruby."""

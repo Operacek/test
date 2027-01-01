@@ -4,7 +4,10 @@ use crate::noise::{hash_of, Random};
 use std::f64::consts::TAU;
 
 pub const TOP_LEVEL: u32 = 99;
-pub const SLOTS: usize = 8;
+/// Zbraň, druhá ruka, helma, hruď, kalhoty, boty, prsten, náhrdelník, nárameníky, rukavice, opasek, náramky.
+pub const SLOTS: usize = 12;
+/// Místa, kde je zbroj vidět na postavě.
+pub const ARMOR_SLOTS: [usize; 8] = [2, 3, 4, 5, 8, 9, 10, 11];
 pub const BAG: usize = 60;
 const CAMP: f64 = 62.0;
 /// Rozteč místností dungeonu a jejich poloměr.
@@ -23,9 +26,9 @@ pub struct Stats { pub attack: f64, pub health: f64, pub armor: f64, pub crit: f
 impl Item {
     pub fn stats(&self) -> Stats {
         // zbraň, štít, helma, hruď, nohy, boty, prsten, náhrdelník
-        const ATTACK: [f64; SLOTS] = [1.5, 0.15, 0.0, 0.0, 0.0, 0.0, 0.45, 0.35];
-        const HEALTH: [f64; SLOTS] = [0.0, 3.0, 3.2, 5.5, 4.2, 2.6, 1.0, 1.6];
-        const ARMOR: [f64; SLOTS] = [0.0, 1.5, 0.8, 1.4, 1.0, 0.7, 0.0, 0.0];
+        const ATTACK: [f64; SLOTS] = [1.5, 0.15, 0.0, 0.0, 0.0, 0.0, 0.45, 0.35, 0.0, 0.0, 0.0, 0.0];
+        const HEALTH: [f64; SLOTS] = [0.0, 2.6, 2.5, 4.2, 3.2, 2.0, 1.0, 1.6, 1.6, 1.1, 0.9, 0.4];
+        const ARMOR: [f64; SLOTS] = [0.0, 1.3, 0.6, 1.1, 0.8, 0.5, 0.0, 0.0, 0.45, 0.3, 0.2, 0.15];
         let (s, extra) = (self.slot as usize % SLOTS, if self.source > 0 { 1.12 } else { 1.0 });
         let v = (4.0 + 1.1 * f64::from(self.level)) * (1.0 + 0.16 * f64::from(self.rarity)) * (1.0 + 0.07 * f64::from(self.plus)) * extra;
         let second = f64::from(self.rarity) * 0.012 + f64::from(self.plus) * 0.002;
@@ -94,7 +97,7 @@ impl Rpg {
     pub fn new(class: Class, seed: u32) -> Self {
         let mut g = Rpg { class, level: 1, xp: 0.0, hp: 1.0, energy: 100.0, dodge: 2.0, worn: [None; SLOTS], bag: vec![], at: [0.0; 3], yaw: 0.0, act: Move::Idle, time: 0.0, waits: [0.0; 5], target: 0, mobs: vec![], allies: vec![], events: vec![], place: Place::Peace, range: (1, 2), dungeon: 0, rooms: 0, cleared: 0, guard: 0.0, shield: 0.0, regen: (0.0, 0.0), immune: 0.0, attack_wait: 0.0, combo: 0, fight: 0.0, clock: 0.0, down: 0.0, random: Random::new(seed), next: 1, seed: seed as i32, empty: vec![], is_done: false, far: false };
         g.worn[0] = Some(Item { slot: 0, level: 1, ..Item::default() });
-        g.worn[3] = Some(Item { slot: 3, level: 1, ..Item::default() });
+        for s in ARMOR_SLOTS { g.worn[s] = Some(Item { slot: s as u8, level: 1, ..Item::default() }); }
         g.hp = g.most();
         g
     }
@@ -412,19 +415,21 @@ impl Rpg {
 
     // ---------- Uložení ----------
     pub fn save(&self) -> Vec<f64> {
-        let mut v = vec![1.0, f64::from(self.class as u32), f64::from(self.level), self.xp];
+        let mut v = vec![2.0, f64::from(self.class as u32), f64::from(self.level), self.xp];
         let put = |v: &mut Vec<f64>, i: &Item| v.extend([f64::from(i.slot), f64::from(i.rarity), f64::from(i.plus), f64::from(i.level), f64::from(i.seed), f64::from(i.source)]);
         for w in &self.worn { match w { Some(i) => put(&mut v, i), None => v.extend([-1.0, 0.0, 0.0, 0.0, 0.0, 0.0]) } }
         for i in &self.bag { put(&mut v, i); }
         v
     }
     pub fn load(v: &[f64], seed: u32) -> Option<Self> {
-        if v.len() < 4 + SLOTS * 6 || v[0] != 1.0 || !v.iter().all(|n| n.is_finite()) { return None; }
+        // verze 1 měla osm míst, verze 2 jich má dvanáct
+        let slots = match v.first() { Some(&1.0) => 8, Some(&2.0) => SLOTS, _ => return None };
+        if v.len() < 4 + slots * 6 || !v.iter().all(|n| n.is_finite()) { return None; }
         let mut g = Rpg::new(Class::from(v[1] as u32), seed);
         g.level = (v[2] as u32).clamp(1, TOP_LEVEL); g.xp = v[3].max(0.0);
         let item = |q: &[f64]| (q[0] >= 0.0).then(|| Item { slot: q[0] as u8 % SLOTS as u8, rarity: (q[1] as u8).min(5), plus: (q[2] as u8).min(9), level: (q[3] as u16).clamp(1, 120), seed: q[4] as u16, source: q[5] as u16 });
-        for (s, q) in v[4..4 + SLOTS * 6].chunks(6).enumerate() { g.worn[s] = item(q); }
-        g.bag = v[4 + SLOTS * 6..].chunks_exact(6).filter_map(item).take(BAG).collect();
+        for (s, q) in v[4..4 + slots * 6].chunks(6).enumerate() { let i = item(q); if i.is_some() || slots == SLOTS || !ARMOR_SLOTS.contains(&s) { g.worn[s] = i; } }
+        g.bag = v[4 + slots * 6..].chunks_exact(6).filter_map(item).take(BAG).collect();
         g.hp = g.most();
         Some(g)
     }
@@ -468,7 +473,8 @@ mod tests {
     #[test]
     fn whole_road_is_finite() { let total: f64 = (1..TOP_LEVEL).map(|l| need(l) / ((9.0 + 5.2 * f64::from(l)) * 1.3) * 9.0).sum::<f64>() / 3600.0; println!("cesta na 99 zhruba {total:.0} hodin"); assert!((15.0..120.0).contains(&total)); }
     #[test]
-    fn saves_and_loads() { let mut g = geared(Class::Heal, 42); g.gain(Item { slot: 6, rarity: 4, plus: 3, level: 40, seed: 9, source: 7 }); let q = Rpg::load(&g.save(), 1).unwrap(); assert_eq!((q.class, q.level, &q.worn, &q.bag), (g.class, g.level, &g.worn, &g.bag)); assert!(Rpg::load(&[1.0, 2.0], 1).is_none()); }
+    fn saves_and_loads() { let mut g = geared(Class::Heal, 42); g.gain(Item { slot: 6, rarity: 4, plus: 3, level: 40, seed: 9, source: 7 }); let q = Rpg::load(&g.save(), 1).unwrap(); assert_eq!((q.class, q.level, &q.worn, &q.bag), (g.class, g.level, &g.worn, &g.bag)); assert!(Rpg::load(&[1.0, 2.0], 1).is_none());
+        let mut old = vec![1.0, 1.0, 9.0, 0.0]; for s in 0..8 { old.extend(if s == 3 { [3.0, 2.0, 0.0, 9.0, 5.0, 0.0] } else { [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0] }); } let q = Rpg::load(&old, 1).unwrap(); assert_eq!((q.level, q.worn[3].unwrap().level), (9, 9)); assert!(ARMOR_SLOTS.iter().all(|&s| q.worn[s].is_some())); }
     #[test]
     fn better_gear_is_better() { let a = Item { slot: 0, rarity: 1, level: 10, ..Item::default() }; for b in [Item { rarity: 2, ..a }, Item { plus: 1, ..a }, Item { level: 11, ..a }, Item { source: 1, ..a }] { assert!(b.score() > a.score() && b.price() >= a.price()); } let mut g = geared(Class::Dps, 20); for _ in 0..200 { g.forge(0); } assert_eq!(g.worn[0].unwrap().plus, 9); assert_eq!(g.forge(0), -1); }
 }

@@ -125,7 +125,7 @@ Hráč si vybírá ze sedmi zaměření: válečník, paladin, mág, čaroděj, 
 |---|---|
 | `modely/blender/vybava/zaklad.py` | Dílna: tvary (`plat`, `tah`, `soustruh`, `cepel`), materiály (`material`), zapečení textur a vývoz |
 | `modely/blender/vybava/zbrane.py` | Jedna funkce na každou zbraň |
-| `modely/blender/vybava/zbroje.py` | Jedna funkce na každý set, třída `Dilna` má díly (hrud, nárameník, přilba, sukně) |
+| `modely/blender/vybava/zbroje.py` | Třída `Dilna` se základními díly zbroje (hrud, nárameník, přilba, sukně), měření těla |
 | `modely/vybava/` | Výsledek: `.bin` síť a tři textury `.webp` (barva, reliéf, stín + drsnost + kov) |
 | `modely/js/vybava.js` | Načtení, kreslení, fyzika sukní, seznam `ZAMERENI` a zbraní |
 | `kovarna-3d/js/rpg.js` | `SPECS`: role, popis a názvy dovedností |
@@ -135,11 +135,11 @@ Postup při změně (Blender 5.3, grafika RTX):
 ```powershell
 blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> nahled mag_hul
 blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> zapec mag_hul
-blender -b --factory-startup --python modely\blender\vybava\zbroje.py -- <složka modely> zapec mag
+blender -b --factory-startup --python modely\blender\vybava\sety.py -- <složka modely> nahled mag:3,7 m z
 modely\do-hry.ps1
 ```
 
-`zbroje.py` potřebuje těla z `nastroje/vyvoz-telo.js` (soubory `blender/telo_m.json` a `telo_z.json` v gitu nejsou). `okno.py` otevře živé okno Blenderu, které si samo načítá `ukazka.blend`.
+`sety.py` potřebuje těla z `nastroje/vyvoz-telo.js` (soubory `blender/telo_m.json` a `telo_z.json` v gitu nejsou). `okno.py` otevře živé okno Blenderu, které si samo načítá `ukazka.blend`.
 
 Co se osvědčilo:
 
@@ -149,3 +149,23 @@ Co se osvědčilo:
 - Díl naruby se zapeče černý. `zapec` takové díly vypíše jako `tmave dily`; svítící krystaly a vnitřky v seznamu nevadí.
 - Autor nechce nic, co připomíná konkrétní předmět z jiné hry. Hůl s beraní lebkou odmítl kvůli podobnosti s World of Warcraft.
 - Snímky zblízka dělá `nastroje/foto-vybava.js`, pohyb `nastroje/foto-pohyb.js`.
+
+## 140 setů, kusy zbroje a Zrcadlo podob
+
+Každé zaměření má 20 setů a každý set osm samostatných kusů: helma, nárameníky, hruď, náramky, rukavice, opasek, kalhoty, boty. Každý kus jde nosit s čímkoli.
+
+| Kde | Co tam je |
+|---|---|
+| `modely/blender/vybava/recepty.py` | Jména, kovy, barvy, záře a velikost všech setů. Pořadí = úroveň |
+| `modely/blender/vybava/strihy.py` | Tvary všech kusů. `HELMY` a `RAMENA` přidělují tvar ručně, `rozdel()` zbytek tak, aby dva sety měly nejvýš jeden další prvek společný |
+| `modely/blender/vybava/krejci.py` | Základ jednotlivých kusů, zapečení a vývoz jednoho setu |
+| `modely/blender/vybava/sety.py` | Spouštění: `prehled`, `zkouska` (postaví vše a vypíše chyby), `nahled`, `zapec` |
+| `kovarna-3d/art/vybava/set_<zaměření>_<číslo>` | Výsledek: `.gz` síť a tři textury |
+| `kovarna-3d/js/zrcadlo.js` | Co je na postavě vidět, sbírka podob, Zrcadlník ve městě, zkušební režim (F2) |
+| `kovarna-3d/js/sety.js` | Jména a barvy pro nabídky, vygenerováno z `recepty.py` |
+
+- Autor chce, aby **každý set byl opravdu jiný**. Nový tvar přidej do `strihy.py` a v jednom zaměření nikdy neopakuj helmu ani nárameníky.
+- Kouzelníci mají na mužském těle bundu, kabát nebo tuniku s kalhotami, na ženském róbu. Díly jen pro jedno pohlaví mají `s.pohl = 'm'` nebo `'z'`.
+- Podobu předmětu určuje `Podoba.kusu()` z jeho úrovně. Zrcadlo podob mění jen vzhled: podobu odemkne získaný předmět, platí pro jedno zaměření, stojí zlato, schovat kus je zdarma.
+- Další záložka zkušebního režimu je jeden řádek v `Ladeni.zalozky`.
+- Všechny sety vyrobíš příkazem `sety.py -- <složka modely> zapec valecnik paladin mag carodej vyvolavac lucistrelec druid /znovu`, trvá to asi půl hodiny, ve třech souběžných dávkách kolem deseti minut.

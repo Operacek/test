@@ -45,6 +45,7 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `living.js`, `rpg.js`, `hud.js`, `maps.js` | Původní živé modely, most k pravidlům RPG v Rustu, ukazatele a mapy s dungeony |
 | `hrdinove.js`, `art/hrdinove` | Hráčova postava. **Vygenerované** skriptem `modely/do-hry.ps1` |
 | `postavy.js` | Zapojení hrdinů: hráč, družina, nabídka vzhledu (klávesa L) |
+| `sety.js`, `zrcadlo.js` | Jména 140 setů, kusy zbroje na postavě, sbírka podob, Zrcadlník ve městě a zkušební režim (F2). Výroba setů viz `NAVOD-PRO-AI.md` |
 | `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
 
 ## Jak přidat obsah

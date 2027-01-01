@@ -121,9 +121,11 @@ Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tě
 
 Kůň (pozemní, má ho každý od začátku) a Hvězdná sova (létající, 25 000 zlata od úrovně 20). V nasedne a sesedne, N otevře Jízdárnu.
 
-- **Modely:** `modely/blender/mounty/kun.py` a `sova.py` vyrobí `kovarna-3d/art/mounty/*.gz`, každý asi za 20 vteřin:
-  `blender -b --factory-startup --python modely\blender\mounty\kun.py -- <celá cesta ke složce modely>`. Tělo je součet hladkých tvarů v mřížce vzdáleností (`zaklad.py`), sedlo vzniká odsazením od hřbetu, takže vždycky sedí. Sova má přes tři tisíce samostatných per, každé patří k jednomu místu na těle nebo ke dvěma ze šesti vějířových kostí křídla.
+- **Modely:** `modely/blender/mounty/kun.py` a `sova.py` vyrobí `kovarna-3d/art/mounty/*.gz`, každý asi za 20 vteřin. Proporce vycházejí ze skutečných zvířat (kostra a boční fotky teplokrevníka, výr velký v letu i na zemi, prohlížené na Wikimedia Commons). Při dalším zvířeti si nejdřív najdi předlohu a změř ji:
+  `blender -b --factory-startup --python modely\blender\mounty\kun.py -- <celá cesta ke složce modely>`. Tělo je součet hladkých tvarů v mřížce vzdáleností (`zaklad.py`), sedlo vzniká odsazením od hřbetu, takže vždycky sedí. Sova má přes čtyři tisíce samostatných per, každé patří k jednomu místu na těle nebo ke dvěma ze šesti vějířových kostí křídla.
 - **Barvy nejsou v textuře.** Body nesou jen masky (tmavé konce, odznaky, světlé břicho, záře) a barvu skládá shader podle `VZHLEDY` v `zvirata.js`.
+- **Srst** jsou vrstvy chlupů nad kůží (`srst` v `zvirata.js`, počet `Zvirata.nast.vrstev`), z dálky se vypnou. **Hříva, ohon a střapce** jsou tisíce vlasů na 79 vodicích pramenech. Prameny vyváží `kun.py` (`ZINE`), vlasy vznikají při načtení (`ziniSit`) a fyziku počítá třída `Zine`. Po napnutí pramene se musí opravit i rychlost, jinak se ohon sám kroutí.
+- **Peří** má obrys v síti, ne v průhlednosti. Materiál 7 jsou krycí pera, 10 letky s pruhy, rub letek vybarví shader světle.
 - **Pohyby jsou počítané, ne nahrané:** `kun.js` má čtyři chody s dobou dopadu každé nohy a klouby dopočítá ke kopytu, takže kopyta nekloužou. `sova.js` skládá mávání, střemhlavý let, brzdu, chůzi a složená křídla.
 - **Jezdec:** zvíře předá míry metodou `jezdec()`, postoj, nasedání, otěže a třmeny počítá `modely/js/jizda.js` (po úpravě pusť `do-hry.ps1`). Postava se kreslí v soustavě sedla. Sukně a róby odtlačují válce `telo`, jinak by látka prošla zvířetem.
 - **Let** je v `Mounty.letKrok`: pohled řídí směr, výška a rychlost se přelévají, máchnutí stojí „vítr“. Názvy, čísla, vybrání z pádu i pírka jsou naše vlastní. Nepřebírej jména, ikony ani přesné hodnoty z jiných her.

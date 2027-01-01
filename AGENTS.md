@@ -16,6 +16,7 @@ Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednodu�
 - `main` je hlavní hra. **Nikdy do ní neukládej sám.** Slučuje se do ní, až když to autor výslovně napíše.
 - `claude-edit`: sem Claude ukládá každou svou hotovou úpravu.
 - `perplexity-edit`: sem ukládá úpravy Perplexity. Jeden pomocník nesahá do větve druhého.
+- `gemini-edit`: sem ukládá úpravy Gemini. Vznikla z `main`.
 - Před novou prací si do své větve stáhni aktuální `main`.
 
 ## Soubory 3D hry (`kovarna-3d/js`)

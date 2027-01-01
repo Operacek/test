@@ -24,4 +24,7 @@ modely/blender/*.json
 *.blend
 *.blend1
 modely/blender/*.png
+modely/blender/*.jpg
+modely/blender/*.log
+__pycache__/
 kovarna-3d/*.jpg

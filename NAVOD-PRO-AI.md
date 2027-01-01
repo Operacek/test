@@ -116,3 +116,68 @@ Autor chce akční pohyb jako v Guild Wars 2. Chování je na třech místech:
 - `modely/js/hra.js`: samotná animace. `SEG` jsou úseky úderů s okamžikem zásahu, `whip()` jejich zrychlení, `ROLL` kotoul, `BACK` odskok vzad, `tilt()` náklon a `stride()` délka kroku. Po úpravě pusť `do-hry.ps1`.
 
 Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tělo v jednom snímku škubne. Hlídá to `plynulost-hry.js`.
+
+## Zbroje a zbraně sedmi zaměření
+
+Hráč si vybírá ze sedmi zaměření: válečník, paladin, mág, čaroděj, vyvolávač, lučištník a druid. Každé má vlastní set a zbraně.
+
+| Kde | Co tam je |
+|---|---|
+| `modely/blender/vybava/zaklad.py` | Dílna: tvary (`plat`, `tah`, `soustruh`, `cepel`), materiály (`material`), zapečení textur a vývoz |
+| `modely/blender/vybava/zbrane.py` | Jedna funkce na každou zbraň |
+| `modely/blender/vybava/zbroje.py` | Třída `Dilna` se základními díly zbroje (hrud, nárameník, přilba, sukně), měření těla |
+| `modely/vybava/` | Výsledek: `.bin` síť a tři textury `.webp` (barva, reliéf, stín + drsnost + kov) |
+| `modely/js/vybava.js` | Načtení, kreslení, fyzika sukní, seznam `ZAMERENI` a zbraní |
+| `kovarna-3d/js/rpg.js` | `SPECS`: role, popis a názvy dovedností |
+
+Postup při změně (Blender 5.3, grafika RTX):
+
+```powershell
+blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> nahled mag_hul
+blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> zapec mag_hul
+blender -b --factory-startup --python modely\blender\vybava\sety.py -- <složka modely> nahled mag:3,7 m z
+modely\do-hry.ps1
+```
+
+`sety.py` potřebuje těla z `nastroje/vyvoz-telo.js` (soubory `blender/telo_m.json` a `telo_z.json` v gitu nejsou). `okno.py` otevře živé okno Blenderu, které si samo načítá `ukazka.blend`.
+
+Co se osvědčilo:
+
+- Zbroj se tvaruje podle změřeného těla, proto jeden předpis sedí muži i ženě. Počet bodů musí být u obou stejný, počty dílů proto nikdy nepočítej z výšky postavy.
+- Levá polovina se modeluje, pravá se ve hře zrcadlí a sdílí texturu.
+- Kůže pod zbrojí se nekreslí (`zakryto`), jinak při pohybu prosvítá.
+- Díl naruby se zapeče černý. `zapec` takové díly vypíše jako `tmave dily`; svítící krystaly a vnitřky v seznamu nevadí.
+- Autor nechce nic, co připomíná konkrétní předmět z jiné hry. Hůl s beraní lebkou odmítl kvůli podobnosti s World of Warcraft.
+- Snímky zblízka dělá `nastroje/foto-vybava.js`, pohyb `nastroje/foto-pohyb.js`.
+
+## 140 setů, kusy zbroje a Zrcadlo podob
+
+Každé zaměření má 20 setů a každý set osm samostatných kusů: helma, nárameníky, hruď, náramky, rukavice, opasek, kalhoty, boty. Každý kus jde nosit s čímkoli.
+
+| Kde | Co tam je |
+|---|---|
+| `modely/blender/vybava/recepty.py` | Jména, kovy, barvy, záře a velikost všech setů. Pořadí = úroveň |
+| `modely/blender/vybava/strihy.py` | Tvary všech kusů. `HELMY` a `RAMENA` přidělují tvar ručně, `rozdel()` zbytek tak, aby dva sety měly nejvýš jeden další prvek společný |
+| `modely/blender/vybava/krejci.py` | Základ jednotlivých kusů, zapečení a vývoz jednoho setu |
+| `modely/blender/vybava/sety.py` | Spouštění: `prehled`, `zkouska` (postaví vše a vypíše chyby), `nahled`, `zapec` |
+| `kovarna-3d/art/vybava/set_<zaměření>_<číslo>` | Výsledek: `.gz` síť a tři textury |
+| `kovarna-3d/js/zrcadlo.js` | Co je na postavě vidět, sbírka podob, Zrcadlník ve městě, zkušební režim (F2) |
+| `kovarna-3d/js/sety.js` | Jména a barvy pro nabídky, vygenerováno z `recepty.py` |
+
+- Autor chce, aby **každý set byl opravdu jiný**. Nový tvar přidej do `strihy.py` a v jednom zaměření nikdy neopakuj helmu ani nárameníky.
+- Kouzelníci mají na mužském těle bundu, kabát nebo tuniku s kalhotami, na ženském róbu. Díly jen pro jedno pohlaví mají `s.pohl = 'm'` nebo `'z'`.
+- Podobu předmětu určuje `Podoba.kusu()` z jeho úrovně. Zrcadlo podob mění jen vzhled: podobu odemkne získaný předmět, platí pro jedno zaměření, stojí zlato, schovat kus je zdarma.
+- Další záložka zkušebního režimu je jeden řádek v `Ladeni.zalozky`.
+- Všechny sety vyrobíš příkazem `sety.py -- <složka modely> zapec valecnik paladin mag carodej vyvolavac lucistrelec druid /znovu`, trvá to asi půl hodiny, ve třech souběžných dávkách kolem deseti minut.
+
+## Předměty z databáze (`items`)
+
+Tabulky navrhlo Perplexity, do hry je zapojuje `items/bridge.js`:
+
+- Všechno leží v jednom batohu `Game.player.inv`. Zbraň nebo zbroj se z něj tlačítkem přidá do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
+- Kořist padá z nepřátel (`Veci.korist`). Nejde koupit, jinak by se na výrobě dalo vydělávat bez hraní.
+- Suroviny `m_*` se dělají v dílně z věcí, které ve hře už byly: z rudy drť, z ní ingot a slitina.
+- Výroba jde jen v dílně na ostrově, obchod jen ve městě. Platí se zlatem. Zdarma rozdává předměty jen zkušební režim (F2).
+- Lektvary síly, rychlosti a odolnosti počítá Rust (`rpg_drink`).
+- Bydlení, dekorace, sedla a mazlíčci jsou zatím jen do sbírky. Čekají na stavění domů.
+- `js/data.js` hra nenačítá. Je tu jako vzor pro `tools/test-data.js`, dokud autor nepotvrdí, že je všechno v pořádku. Potom smaž obojí.

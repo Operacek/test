@@ -25,7 +25,8 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | Soubor | Obsah |
 |---|---|
 | `core.js` | Matematika, šum, náhoda ze semínka |
-| `data.js` | Předměty, recepty a vzácnost, společné s 2D hrou |
+| `../data/*.js` | Předměty, terén, recepty, stroje, výzkum, planety, tvorové a příběh. Vzniklo rozřezáním `data.js`, shodu hlídá `tools/test-data.js` |
+| `../items` | Databáze 713 předmětů: tabulky v `db/`, načítač `items.js`, zapojení do batohu, kořisti, výroby a trhu `bridge.js` (objekt `Veci`) |
 | `world.js` | Výška krajiny, osady, rostliny. Vše ze semínka, ukládají se jen změny |
 | `voxel.js` | Kopání: čtverce 16 × 16 m, které se při prvním kopnutí převedou na objem |
 | `models.js` | Modely skládané z jednoduchých těles |
@@ -45,6 +46,7 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `living.js`, `rpg.js`, `hud.js`, `maps.js` | Původní živé modely, most k pravidlům RPG v Rustu, ukazatele a mapy s dungeony |
 | `hrdinove.js`, `art/hrdinove` | Hráčova postava. **Vygenerované** skriptem `modely/do-hry.ps1` |
 | `postavy.js` | Zapojení hrdinů: hráč, družina, nabídka vzhledu (klávesa L) |
+| `sety.js`, `zrcadlo.js` | Jména 140 setů, kusy zbroje na postavě, sbírka podob, Zrcadlník ve městě a zkušební režim (F2). Výroba setů viz `NAVOD-PRO-AI.md` |
 | `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
 
 ## Jak přidat obsah
@@ -53,7 +55,8 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 - **Povrch:** řádek ve `FINISHES`. Čísla materiálů: 6 kůra, 7 balvan, 8 beton, 9 kov, 10 látka a srst, 11 list, 12 prkna, 13 lak, 14 zlato, 15 model s vlastní texturou.
 - **Planeta:** řádek `planet(...)` v `planets.js`. Tvar počítá stejné jádro, takže se v Rustu nic nemění.
 - **Skutečný model dílu:** viz `ASSETS.md`.
-- **Recept nebo předmět:** `RECIPE` a `ITEMS` v `data.js`. Cena na trhu se spočítá ze surovin.
+- **Recept nebo surovina:** `RECIPE` v `data/recepty.js` a `ITEMS` v `data/predmety.js`. Cena na trhu se spočítá ze surovin.
+- **Zbraň, výstroj, lektvar, jídlo, bydlení:** jeden řádek v tabulce `items/db/`. Katalog, výroba i obchod vzniknou samy. Hotové `id` už neměň, podle něj se pozná kus v uložené hře.
 - **Obchodník nebo atrakce:** `TRADERS` nebo `Town.init()` a metoda se jménem v `act`.
 
 ## Na co si dát pozor
@@ -76,6 +79,9 @@ kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-town.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-planets.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-warp.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-data.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\items\test-items.js -Seconds 110
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-ui.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rpg.js -Seconds 200
 ```
 

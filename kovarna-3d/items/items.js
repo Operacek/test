@@ -4,7 +4,7 @@
  * Pořadí sloupců je v COLS níže. Prázdné pole znamená výchozí hodnotu. Řádek začínající # je poznámka.
  * Receptura (sloupec craft): id:počet, oddělené čárkou. Nový předmět = nový řádek, nic dalšího se nemění.
  * Měna: Střípky. Hvězdný prach se získává jen hraním. Zářivky jsou jen pojmenování pro budoucí nákupy (platby nejsou zapojené).
- * Dokud je ItemDB.free = true, stojí všechno 0 (zkoušení). Stará tabulka ITEMS v data.js se zatím nemění.
+ * ItemDB.free = true by dočasně vynulovalo ceny v ItemDB.cost() a price(). Do hry předměty zapojuje items/bridge.js, obchoduje se za zlato.
  */
 const ItemDB = (() => {
   const COLS = ['id', 'name', 'slot', 'style', 'kind', 'tier', 'rar', 'level', 'price', 'attack', 'armor', 'use', 'power', 'craft'];
@@ -59,7 +59,7 @@ const ItemDB = (() => {
   };
 
   return {
-    CUR, RAR, TIERS, COLS, list, by, table, icon, free: true,
+    CUR, RAR, TIERS, COLS, list, by, table, icon, free: false,
     cost(id) { return this.free ? {} : (by[id]?.craft || {}); },
     price(id) { return this.free ? 0 : (by[id]?.price || 0); },
     /** Vrací seznam chyb: duplicity, cizí odkazy v recepturách, chybné hodnoty. */

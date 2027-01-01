@@ -31,15 +31,15 @@ const Solid = {
 const Player = {
   /** S kamerou za zády běží hrdina rovnou, Shift je sprint. Na ostrově pohledem z očí zůstává klidná chůze. @param k {f, b, l, r, jump, run, down} */
   step(p, w, dt, k) {
-    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, isHero = Hero.isOn && Hero.cam > .7, speed = (isHero ? wet ? 4.8 : k.run ? 10.8 : 7.6 : wet ? 3.6 : k.run && f > 0 ? 9.6 : 5.4) * (1 + up('legs') * .04 + Skill.get('go')) * (p.ride && !wet && !isCave ? 2 + up('hover') * .45 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-    const wx = (-sy * f + cy * s) / l * speed, wz = (-cy * f - sy * s) / l * speed, grip = p.ground ? isHero ? 62 : 46 : wet ? isHero ? 18 : 12 : isHero ? 24 : 15;
-    p.vx = approach(p.vx, wx, grip * dt); p.vz = approach(p.vz, wz, grip * dt);
-    if (k.jump && !p.held && p.ground) { p.vy = 6.4 * Math.sqrt(w.p.g); p.ground = false; Sound.play('jump'); Game.made.jump = (Game.made.jump || 0) + 1; }
+    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, isHero = Hero.isOn && Hero.cam > .7, M = Mounty.sedi, speed = (wet ? isHero ? 4.2 : 3.5 : M ? 1 : Beh.rychlost(p, k, dt, isHero, f, s)) * (1 + up('legs') * .04 + Skill.get('go')) * (p.ride && !wet && !isCave ? 2 + up('hover') * .45 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const wx = (-sy * f + cy * s) / l * speed, wz = (-cy * f - sy * s) / l * speed, grip = p.ground ? f || s ? isHero ? 40 : 36 : 30 : wet ? isHero ? 18 : 12 : isHero ? 24 : 15;
+    if (M) Mounty.krok(p, w, dt, k); else { p.vx = approach(p.vx, wx, grip * dt); p.vz = approach(p.vz, wz, grip * dt); }
+    if (!M && k.jump && !p.held && p.ground) { p.vy = 6.4 * Math.sqrt(w.p.g); p.ground = false; Sound.play('jump'); Game.made.jump = (Game.made.jump || 0) + 1; }
     // trysky jednou chytí a hoří, dokud hráč drží mezerník a má palivo. Tah se k rychlosti stoupání blíží plynule.
-    if (!k.jump || p.ground || p.jet <= 0) p.isJet = false; else if (!p.held && !(isHero && p.vy > 3.4) || p.vy < 3.4) p.isJet = true;
+    if (M || !k.jump || p.ground || p.jet <= 0) p.isJet = false; else if (!p.held && !(isHero && p.vy > 3.4) || p.vy < 3.4) p.isJet = true;
     p.held = k.jump; p.thrust = approach(p.thrust || 0, p.isJet ? 1 : 0, dt * 7);
     if (p.isJet) { p.vy += (15.5 * w.p.g + clamp((7.5 - p.vy) * 4, -12, 20)) * p.thrust * dt; p.jet = Math.max(0, p.jet - dt / (2.6 * [1, 1, 1.5, 2.5][gear('jet')] * (1 + up('jet') * .2 + Skins.perk('jet') / 100))); Game.made.jet = (Game.made.jet || 0) + dt; }
-    p.vy -= (wet ? 3 : 15.5 * w.p.g) * dt; if (wet) { p.vy *= 1 - 2.2 * dt; if (k.jump) p.vy += 14 * dt; if (k.down) p.vy -= 12 * dt; }
+    if (!Mounty.leti) p.vy -= (wet ? 3 : 15.5 * w.p.g) * dt; if (wet && !Mounty.leti) { p.vy *= 1 - 2.2 * dt; if (k.jump) p.vy += 14 * dt; if (k.down) p.vy -= 12 * dt; }
     p.vy = Math.max(p.vy, -42);
     const x0 = p.x, z0 = p.z, h0 = w.height(x0, z0); if (!isCave) { p.x += p.vx * dt; p.z += p.vz * dt; }
     let h = w.height(p.x, p.z); const run = Math.hypot(p.x - x0, p.z - z0);
@@ -54,15 +54,15 @@ const Player = {
       if (!floor && was && p.vy <= 0 && !p.isJet && !wet) { const y = p.y; p.y -= .3; floor = w.push(p); if (!floor) p.y = y; }
       if (floor) { p.ground = true; if (p.vy < 0) p.vy = 0; if (isStill) [p.x, p.y, p.z] = at; if (!was && fall < -22) this.hurt(p, (-fall - 21) * 5); if (!was && fall < -4) Sound.play('land'); p.jet = Math.min(1, p.jet + dt * .9); } else p.jet = Math.min(1, p.jet + dt * .05);
       if (p.y < deck && Math.max(yWas, p.y) > deck - 1.1) { p.y = deck; p.ground = true; if (p.vy < 0) p.vy = 0; }
-    } else if (p.y <= h || (was && p.vy <= 0 && p.y - h < .45 && !wet)) { p.y = h; p.ground = true; if (p.vy < 0) p.vy = 0; if (!was && fall < -22) this.hurt(p, (-fall - 21) * 5); if (!was && fall < -4) Sound.play('land'); }
+    } else if (p.y <= h || (was && p.vy <= 0 && p.y - h < .45 && !wet)) { p.y = h; p.ground = true; if (p.vy < 0) p.vy = 0; if (!was && fall < Mounty.padMez()) this.hurt(p, (-fall - 21) * 5); if (!was && fall < -4) Sound.play('land'); }
     if (isCave) { /* vyřešeno výš */ } else if (p.ground) { const n = w.normal(p.x, p.z); if (n[1] < .62 && deck < p.y - .1) { p.vx += n[0] * 26 * dt; p.vz += n[2] * 26 * dt; } p.jet = Math.min(1, p.jet + dt * .9); } else p.jet = Math.min(1, p.jet + dt * .05);
-    const v = Math.hypot(p.vx, p.vz), step = Math.floor(p.ph / Math.PI); p.walked += v * dt; if (p.ground) { p.ph += v * dt * 1.9; if (Math.floor(p.ph / Math.PI) !== step) Sound.play('step'); }
+    const v = Math.hypot(p.vx, p.vz), step = Math.floor(p.ph / Math.PI); p.walked += v * dt; if (p.ground) { p.ph += v * dt * 1.9; if (Math.floor(p.ph / Math.PI) !== step && !M) Sound.play('step'); }
     p.bob = lerp(p.bob || 0, p.ground ? Math.min(1, v / 6) : 0, dt * 8);
     const danger = w.p.lava && p.y < w.p.sea + .15 ? 40 : w.p.need > gear('suit') && Veci.dech < Game.time ? 5 : 0; if (danger) { p.hp -= danger * dt; if (p.hp <= 0 || Game.time - (p.warned ?? -9) > 7) { p.warned = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0) this.hurt(p, 0); if (danger < 9) UI.message(`Tady ti nestačí skafandr. Potřebuješ ${ITEMS['suit' + w.p.need].name.toLowerCase()}.`, 'bad'); } }
     if (!danger && (!p.hurtAt || Game.time - p.hurtAt > 6)) p.hp = Math.min(100, p.hp + dt * 4);
   },
   hurt(p, n) { if (Game.world.p.isTown) return; p.hp -= n * (1 - up('suit') * .1); p.hurtAt = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0 && !(Hero.isOn && isFight(Game.world))) { const w = Game.world, s = w.p.isLone ? { x: -9, z: 6, y: w.height(0, 6) } : w.stationNear(p.x, p.z); Object.assign(p, { hp: 100, x: s.x + 9, z: s.z, y: s.y + 1, vx: 0, vy: 0, vz: 0 }); UI.message(w.p.isLone ? 'Ztratil jsi vědomí. Probudil ses uprostřed ostrova.' : 'Ztratil jsi vědomí. Probudil ses u nejbližší stanice.', 'bad'); } },
-  eye: p => [p.x, p.y + EYE + Math.abs(Math.sin(p.ph)) * .055 * (p.bob || 0), p.z],
+  eye: p => [p.x, p.y + EYE + (Mounty.sedi ? 0 : Math.abs(Math.sin(p.ph)) * .055 * (p.bob || 0)), p.z],
   dir: p => { const c = Math.cos(p.pitch); return [-Math.sin(p.yaw) * c, Math.sin(p.pitch), -Math.cos(p.yaw) * c]; },
 };
 /** Překážky: poloměr kmene a výška v násobku velikosti. */

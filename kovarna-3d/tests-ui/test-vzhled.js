@@ -17,7 +17,7 @@ const check = async name => {
   for (const r of w.querySelectorAll('.rowi,.row,.sorts,.zal')) { const q = [...r.querySelectorAll('button')].map(b => b.getBoundingClientRect()); if (q.some((x, i) => q.some((y, j) => j > i && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1))) vady.prekryv.push(name); }
 };
 const open = async (p, name = p) => { UI.page = null; UI.open(p); await check(name); };
-for (const p of ['bag', 'class', 'goals', 'skills', 'menu', 'vzhled', 'zrcadlo']) await open(p); for (const t of ['maps', 'dun', 'safe']) { sub.atlas = t; await open('atlas', 'mapa ' + t); }
+for (const p of ['bag', 'class', 'goals', 'skills', 'mounti', 'menu', 'vzhled', 'zrcadlo']) await open(p); for (const t of ['maps', 'dun', 'safe']) { sub.atlas = t; await open('atlas', 'mapa ' + t); }
 for (const [k] of Veci.DRUHY) { sub.veci = k; await open('katalog', 'katalog ' + k); } for (const [z] of Ladeni.zalozky) { Ladeni.zal = z; await open('debug', 'F2 ' + z); }
 await Lad.cesta('town'); for (let i = 0; i < 100 && Home.isBusy; i++) await slp(20); UI.uNpc = true; for (const k in Shop) if (k !== 'form') { sub.market = k; await open('market', 'trh ' + k); }
 await Lad.cesta('home'); for (let i = 0; i < 100 && Home.isBusy; i++) await slp(20); for (const k in Isle) { sub.island = k; await open('island', 'ostrov ' + k); } await open('build', 'stavba');

@@ -111,11 +111,23 @@ Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k mo
 
 Autor chce akční pohyb jako v Guild Wars 2. Chování je na třech místech:
 
-- `kovarna-3d/js/sim.js`: rychlost (běh 7,6 m/s, Shift 10,8 m/s), rozběh a trysky. Platí jen s kamerou za zády, na ostrově z pohledu očí zůstává chůze.
+- `kovarna-3d/js/mounty.js`, objekt `Beh`: rychlost pěšky. Běh 5,2 m/s, po třech vteřinách rovně 5,9 m/s („tempo“), Shift 7,6 m/s na sedm vteřin výdrže. Autor chce pěšky pomalejší pohyb, rychlost mají dávat mounti. `sim.js` řeší rozběh, nárazy a trysky.
 - `kovarna-3d/js/rpg.js`: úskok `dodge()`, výpad k nepříteli `lunge()`, zpoždění čísel zranění do chvíle zásahu a dojezd kamery ve `view()`.
 - `modely/js/hra.js`: samotná animace. `SEG` jsou úseky úderů s okamžikem zásahu, `whip()` jejich zrychlení, `ROLL` kotoul, `BACK` odskok vzad, `tilt()` náklon a `stride()` délka kroku. Po úpravě pusť `do-hry.ps1`.
 
 Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tělo v jednom snímku škubne. Hlídá to `plynulost-hry.js`.
+
+## Mounti
+
+Kůň (pozemní, má ho každý od začátku) a Hvězdná sova (létající, 25 000 zlata od úrovně 20). V nasedne a sesedne, N otevře Jízdárnu.
+
+- **Modely:** `modely/blender/mounty/kun.py` a `sova.py` vyrobí `kovarna-3d/art/mounty/*.gz`, každý asi za 20 vteřin:
+  `blender -b --factory-startup --python modely\blender\mounty\kun.py -- <celá cesta ke složce modely>`. Tělo je součet hladkých tvarů v mřížce vzdáleností (`zaklad.py`), sedlo vzniká odsazením od hřbetu, takže vždycky sedí. Sova má přes tři tisíce samostatných per, každé patří k jednomu místu na těle nebo ke dvěma ze šesti vějířových kostí křídla.
+- **Barvy nejsou v textuře.** Body nesou jen masky (tmavé konce, odznaky, světlé břicho, záře) a barvu skládá shader podle `VZHLEDY` v `zvirata.js`.
+- **Pohyby jsou počítané, ne nahrané:** `kun.js` má čtyři chody s dobou dopadu každé nohy a klouby dopočítá ke kopytu, takže kopyta nekloužou. `sova.js` skládá mávání, střemhlavý let, brzdu, chůzi a složená křídla.
+- **Jezdec:** zvíře předá míry metodou `jezdec()`, postoj, nasedání, otěže a třmeny počítá `modely/js/jizda.js` (po úpravě pusť `do-hry.ps1`). Postava se kreslí v soustavě sedla. Sukně a róby odtlačují válce `telo`, jinak by látka prošla zvířetem.
+- **Let** je v `Mounty.letKrok`: pohled řídí směr, výška a rychlost se přelévají, máchnutí stojí „vítr“. Názvy, čísla, vybrání z pádu i pírka jsou naše vlastní. Nepřebírej jména, ikony ani přesné hodnoty z jiných her.
+- **Prohlížení:** `http://localhost:8130/tools/nahled-mountu.html` ukáže obě zvířata, zbarvení a všechny pohyby i s jezdcem.
 
 ## Zbroje a zbraně sedmi zaměření
 

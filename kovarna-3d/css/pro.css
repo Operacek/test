@@ -49,3 +49,10 @@
 .win .row button.on:hover:not(:disabled),.win button.main:hover:not(:disabled){background:linear-gradient(180deg,#f8dfa2,#e3b862);color:#1b150b}
 .win .gbox:not(.none),.win .slotbox:not(.none){background:linear-gradient(160deg,color-mix(in srgb,var(--r,#445) 26%,#12151c),#0b0d12);border:1px solid color-mix(in srgb,var(--r,#445) 70%,transparent)}
 .win .gbox.on,.win .slotbox.on{outline:2px solid var(--p-gold);outline-offset:1px}
+/* Jízdárna a ukazatel jízdy (mounty.js) */
+.mounti{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.7rem;margin:.4rem 0 1.2rem}.mounti.perky{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.mounti .card{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;padding:.9rem 1rem;color:var(--p-text)}.mounti .card.on{border-color:var(--p-gold);background:rgba(232,198,117,.08)}.mounti .card b{font-family:var(--p-font);font-size:1.25rem}.mounti .card small{color:var(--p-gold)}.mounti .card p{margin:0;line-height:1.4;flex:1}.mounti .row{display:flex;flex-wrap:wrap;gap:.35rem}.mounti button{padding:.4rem .75rem}
+.kulka{display:inline-block;width:.85em;height:.85em;border-radius:50%;margin-right:.4em;vertical-align:-.08em;border:1px solid rgba(255,255,255,.35)}
+#jizda{position:absolute;left:50%;bottom:9.2rem;transform:translateX(-50%);display:grid;justify-items:center;gap:.3rem;pointer-events:none;text-shadow:0 1px 4px #000;font-family:var(--p-font)}#jizda[hidden]{display:none}#jizda b{font-size:1.5rem;color:#fff;font-variant-numeric:tabular-nums}#jizda small{font-size:.95rem;font-weight:500;opacity:.85}#jizda em{font-style:normal;font-size:1.3rem;color:var(--p-gold)}
+.pera{display:flex;gap:.3rem}.pera i{width:1.05rem;height:2.1rem;border-radius:90% 20% 90% 20%;border:1px solid rgba(190,235,255,.55);background:linear-gradient(0deg,#7fd8ff calc(var(--v)*100%),rgba(8,14,26,.65) calc(var(--v)*100%));box-shadow:0 0 calc(var(--v)*10px) rgba(110,210,255,.6)}
+.dech{width:11rem;height:.42rem;border-radius:9px;background:rgba(0,0,0,.55);overflow:hidden}.dech i{display:block;height:100%;background:linear-gradient(90deg,#d9ab55,#f2d48c)}.dech.zle i{background:#ff7a66}

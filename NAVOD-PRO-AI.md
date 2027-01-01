@@ -116,3 +116,36 @@ Autor chce akční pohyb jako v Guild Wars 2. Chování je na třech místech:
 - `modely/js/hra.js`: samotná animace. `SEG` jsou úseky úderů s okamžikem zásahu, `whip()` jejich zrychlení, `ROLL` kotoul, `BACK` odskok vzad, `tilt()` náklon a `stride()` délka kroku. Po úpravě pusť `do-hry.ps1`.
 
 Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tělo v jednom snímku škubne. Hlídá to `plynulost-hry.js`.
+
+## Zbroje a zbraně sedmi zaměření
+
+Hráč si vybírá ze sedmi zaměření: válečník, paladin, mág, čaroděj, vyvolávač, lučištník a druid. Každé má vlastní set a zbraně.
+
+| Kde | Co tam je |
+|---|---|
+| `modely/blender/vybava/zaklad.py` | Dílna: tvary (`plat`, `tah`, `soustruh`, `cepel`), materiály (`material`), zapečení textur a vývoz |
+| `modely/blender/vybava/zbrane.py` | Jedna funkce na každou zbraň |
+| `modely/blender/vybava/zbroje.py` | Jedna funkce na každý set, třída `Dilna` má díly (hrud, nárameník, přilba, sukně) |
+| `modely/vybava/` | Výsledek: `.bin` síť a tři textury `.webp` (barva, reliéf, stín + drsnost + kov) |
+| `modely/js/vybava.js` | Načtení, kreslení, fyzika sukní, seznam `ZAMERENI` a zbraní |
+| `kovarna-3d/js/rpg.js` | `SPECS`: role, popis a názvy dovedností |
+
+Postup při změně (Blender 5.3, grafika RTX):
+
+```powershell
+blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> nahled mag_hul
+blender -b --factory-startup --python modely\blender\vybava\zbrane.py -- <složka modely> zapec mag_hul
+blender -b --factory-startup --python modely\blender\vybava\zbroje.py -- <složka modely> zapec mag
+modely\do-hry.ps1
+```
+
+`zbroje.py` potřebuje těla z `nastroje/vyvoz-telo.js` (soubory `blender/telo_m.json` a `telo_z.json` v gitu nejsou). `okno.py` otevře živé okno Blenderu, které si samo načítá `ukazka.blend`.
+
+Co se osvědčilo:
+
+- Zbroj se tvaruje podle změřeného těla, proto jeden předpis sedí muži i ženě. Počet bodů musí být u obou stejný, počty dílů proto nikdy nepočítej z výšky postavy.
+- Levá polovina se modeluje, pravá se ve hře zrcadlí a sdílí texturu.
+- Kůže pod zbrojí se nekreslí (`zakryto`), jinak při pohybu prosvítá.
+- Díl naruby se zapeče černý. `zapec` takové díly vypíše jako `tmave dily`; svítící krystaly a vnitřky v seznamu nevadí.
+- Autor nechce nic, co připomíná konkrétní předmět z jiné hry. Hůl s beraní lebkou odmítl kvůli podobnosti s World of Warcraft.
+- Snímky zblízka dělá `nastroje/foto-vybava.js`, pohyb `nastroje/foto-pohyb.js`.

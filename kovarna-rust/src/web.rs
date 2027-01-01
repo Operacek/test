@@ -101,6 +101,9 @@ fn rpg<T>(none: T, f: impl FnOnce(&mut Rpg) -> T) -> T { state(|s| s.rpg.as_mut(
 pub extern "C" fn rpg_new(class: u32, seed: u32) { state(|s| s.rpg = Some(Rpg::new(Class::from(class), seed))) }
 #[no_mangle]
 pub extern "C" fn rpg_class(class: u32) { rpg((), |g| { g.class = Class::from(class); g.hp = g.most(); }) }
+/// Zaměření na dálku, viz `Rpg::far`.
+#[no_mangle]
+pub extern "C" fn rpg_far(on: u32) { rpg((), |g| g.far = on > 0) }
 /// `place`: 0 klid, 1 volný svět, 2 dungeon
 #[no_mangle]
 pub extern "C" fn rpg_enter(place: u32, low: u32, high: u32, dungeon: u32, rooms: u32, seed: u32) { rpg((), |g| g.enter(match place { 1 => Place::Wild, 2 => Place::Dungeon, _ => Place::Peace }, (low, high), dungeon, rooms, seed)) }

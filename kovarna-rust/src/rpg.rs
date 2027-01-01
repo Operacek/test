@@ -84,13 +84,15 @@ pub struct Rpg {
     pub at: [f64; 3], pub yaw: f64, pub act: Move, pub time: f64, pub waits: [f64; 5], pub target: u32, pub mobs: Vec<Mob>, pub allies: Vec<Ally>, pub events: Vec<Event>,
     pub place: Place, pub range: (u32, u32), pub dungeon: u32, pub rooms: u32, pub cleared: u32, pub guard: f64, pub shield: f64, regen: (f64, f64), immune: f64, attack_wait: f64, combo: u32, fight: f64, clock: f64, pub down: f64,
     random: Random, next: u32, seed: i32, empty: Vec<(u32, f64)>, is_done: bool,
+    /// Útočník na dálku: lučištník a kouzelníci. Dosáhne dál, ale rány má o něco slabší.
+    pub far: bool,
 }
 fn flat(a: [f64; 3], b: [f64; 3]) -> f64 { (a[0] - b[0]).hypot(a[2] - b[2]) }
 fn face(from: [f64; 3], to: [f64; 3]) -> f64 { (from[0] - to[0]).atan2(from[2] - to[2]) }
 
 impl Rpg {
     pub fn new(class: Class, seed: u32) -> Self {
-        let mut g = Rpg { class, level: 1, xp: 0.0, hp: 1.0, energy: 100.0, dodge: 2.0, worn: [None; SLOTS], bag: vec![], at: [0.0; 3], yaw: 0.0, act: Move::Idle, time: 0.0, waits: [0.0; 5], target: 0, mobs: vec![], allies: vec![], events: vec![], place: Place::Peace, range: (1, 2), dungeon: 0, rooms: 0, cleared: 0, guard: 0.0, shield: 0.0, regen: (0.0, 0.0), immune: 0.0, attack_wait: 0.0, combo: 0, fight: 0.0, clock: 0.0, down: 0.0, random: Random::new(seed), next: 1, seed: seed as i32, empty: vec![], is_done: false };
+        let mut g = Rpg { class, level: 1, xp: 0.0, hp: 1.0, energy: 100.0, dodge: 2.0, worn: [None; SLOTS], bag: vec![], at: [0.0; 3], yaw: 0.0, act: Move::Idle, time: 0.0, waits: [0.0; 5], target: 0, mobs: vec![], allies: vec![], events: vec![], place: Place::Peace, range: (1, 2), dungeon: 0, rooms: 0, cleared: 0, guard: 0.0, shield: 0.0, regen: (0.0, 0.0), immune: 0.0, attack_wait: 0.0, combo: 0, fight: 0.0, clock: 0.0, down: 0.0, random: Random::new(seed), next: 1, seed: seed as i32, empty: vec![], is_done: false, far: false };
         g.worn[0] = Some(Item { slot: 0, level: 1, ..Item::default() });
         g.worn[3] = Some(Item { slot: 3, level: 1, ..Item::default() });
         g.hp = g.most();
@@ -247,12 +249,13 @@ impl Rpg {
     fn power(&mut self, k: f64) -> (f64, bool) { let (a, c) = (self.attack(), 0.06 + self.gear().crit); let is_crit = self.roll() < c; (a * k * (0.92 + self.roll() * 0.16) * if is_crit { 1.9 } else { 1.0 }, is_crit) }
     fn threat(&self) -> f64 { if self.class == Class::Tank { 4.0 } else { 1.0 } }
 
+    fn is_far(&self) -> bool { self.class == Class::Heal || (self.far && self.class == Class::Dps) }
     /// Základní útok. Třetí rána v řadě je silnější.
     pub fn swing(&mut self) {
         if self.attack_wait > 0.0 || self.down > 0.0 { return; }
         let haste = 1.0 + self.gear().haste;
         self.combo = (self.combo + 1) % 3;
-        let is_far = self.class == Class::Heal;
+        let is_far = self.is_far();
         self.attack_wait = if is_far { 0.85 } else if self.class == Class::Tank { 0.8 } else { 0.55 } / haste;
         self.act = if is_far { Move::Cast } else if self.combo == 0 { Move::Chop } else { Move::Slash }; self.time = 0.0;
         let base = if is_far { 0.95 } else if self.class == Class::Tank { 0.95 } else { 0.72 } * if self.combo == 0 { 1.5 } else { 1.0 };
@@ -268,29 +271,31 @@ impl Rpg {
     pub fn cast(&mut self, n: usize) -> bool {
         if n > 4 || self.down > 0.0 || self.waits[n] > 0.0 || self.place == Place::Peace { return false; }
         let s = &SKILLS[self.class as usize][n];
+        let shot = self.far && self.class == Class::Dps;
         if self.energy < s.cost { return false; }
-        let (power, reach, wide, wait, cost) = (s.power, s.reach, s.wide, s.wait, s.cost);
+        // střelci míří na dálku i dovednostmi, plošná rána dopadne kolem cíle
+        let (power, reach, wide, wait, cost) = if shot { (s.power * 0.85, 26.0, s.wide, s.wait, s.cost) } else { (s.power, s.reach, s.wide, s.wait, s.cost) };
         let target = if reach > 0.0 && !(self.class == Class::Heal && n == 1) { match self.aimed(reach) { Some(i) => Some(i), None => return false } } else { None };
         let (here, t) = (self.at, self.threat());
         let to = target.map_or(here, |i| self.mobs[i].at);
         if let Some(i) = target { self.yaw = face(here, to); self.target = self.mobs[i].id; }
         self.energy -= cost; self.waits[n] = wait / (1.0 + self.gear().haste);
         self.say(event::SKILL, [f64::from(self.class as u32) * 5.0 + n as f64, here[0], here[1], here[2], to[0], to[2]]);
-        self.act = match (self.class, n) { (Class::Tank, 2) => Move::Block, (Class::Tank, 3) | (Class::Dps, 3) => Move::Chop, (Class::Heal, _) | (Class::Tank, 1 | 4) => Move::Cast, _ => Move::Slash }; self.time = 0.0;
+        self.act = if shot { Move::Cast } else { match (self.class, n) { (Class::Tank, 2) => Move::Block, (Class::Tank, 3) | (Class::Dps, 3) => Move::Chop, (Class::Heal, _) | (Class::Tank, 1 | 4) => Move::Cast, _ => Move::Slash } }; self.time = 0.0;
         let heal = self.attack() * (1.0 + self.gear().mend);
-        let near: Vec<usize> = if wide > 0.0 { (0..self.mobs.len()).filter(|&i| self.mobs[i].dead == 0.0 && flat(self.mobs[i].at, here) < wide + if self.mobs[i].rank == 2 { 2.2 } else { 0.5 }).collect() } else { vec![] };
+        let near: Vec<usize> = if wide > 0.0 { (0..self.mobs.len()).filter(|&i| self.mobs[i].dead == 0.0 && flat(self.mobs[i].at, if shot { to } else { here }) < wide + if self.mobs[i].rank == 2 { 2.2 } else { 0.5 }).collect() } else { vec![] };
         match (self.class, n) {
             (Class::Tank, 1) => for i in near { let top = self.mobs[i].threat.iter().fold(0.0, |a: f64, b| a.max(*b)); self.mobs[i].threat[0] = top * 1.3 + 50.0; let (h, c) = self.power(power); self.strike(i, h, 0, c, t); },
             (Class::Tank, 2) => self.guard = 6.0,
             (Class::Tank, 4) => { self.guard = 8.0; self.immune = 2.5; let h = self.most() * power; self.mend(0, h); }
-            (Class::Tank, 3) | (Class::Dps, 2) => for i in near { let (h, c) = self.power(power); self.strike(i, h, 0, c, t); if self.class == Class::Tank && self.mobs[i].rank < 2 { self.mobs[i].stun = 1.5; } },
+            (Class::Tank, 3) | (Class::Dps, 2) => { if shot { self.say(event::BOLT, [here[0], here[1] + 1.6, here[2], to[0], to[1] + 1.0, to[2]]); } for i in near { let (h, c) = self.power(power); self.strike(i, h, 0, c, t); if self.class == Class::Tank && self.mobs[i].rank < 2 { self.mobs[i].stun = 1.5; } } },
             (Class::Heal, 1) => { let who = (0..=self.allies.len()).filter(|&w| w == 0 || self.allies[w - 1].down <= 0.0).min_by(|&a, &b| self.part(a).total_cmp(&self.part(b))).unwrap_or(0); self.mend(who, heal * power); }
             (Class::Heal, 2) => { self.regen = (8.0, heal * power / 8.0); }
             (Class::Heal, 3) => { self.shield = heal * power; for a in &mut self.allies { a.guard = 6.0; } }
             (Class::Heal, 4) => { for w in 0..=self.allies.len() { if w > 0 && self.allies[w - 1].down > 0.0 { self.allies[w - 1].down = 0.0; self.allies[w - 1].hp = 1.0; } self.mend(w, heal * power); } }
             _ => if let Some(i) = target {
-                if (self.class, n) == (Class::Dps, 1) { self.immune = 0.35; self.say(event::DASH, [to[0], to[2], 0.0, 0.0, 0.0, 0.0]); }
-                if self.class == Class::Heal { self.say(event::BOLT, [here[0], here[1] + 1.6, here[2], to[0], to[1] + 1.0, to[2]]); }
+                if (self.class, n) == (Class::Dps, 1) && !shot { self.immune = 0.35; self.say(event::DASH, [to[0], to[2], 0.0, 0.0, 0.0, 0.0]); }
+                if self.class == Class::Heal || shot { self.say(event::BOLT, [here[0], here[1] + 1.6, here[2], to[0], to[1] + 1.0, to[2]]); }
                 if (self.class, n) == (Class::Dps, 3) { let a = self.attack(); self.mobs[i].bleed = (6.0, a * power / 6.0); let (h, c) = self.power(0.6); self.strike(i, h, 0, c, t); }
                 else { let (h, c) = self.power(power); if (self.class, n) == (Class::Tank, 0) && self.mobs[i].rank < 2 { self.mobs[i].stun = 2.0; } self.strike(i, h, 0, c, t * if self.class == Class::Tank { 2.0 } else { 1.0 }); }
             },

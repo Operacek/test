@@ -17,6 +17,8 @@ const Podoba = {
     const o = {}, sp = Hero.spec.k, D = Hero.look?.debug, worn = this.worn ||= Hero.list().slice(0, SLOTS), zk = UI.page === 'zrcadlo' ? { ...this.zrc, ...Zrcadlo.navrh } : this.zrc; if (D?.on) return D.kusy || {}; if (Hero.look?.zbroj === false && UI.page !== 'zrcadlo') return o;
     for (const [k, , slot] of KUSY) { if (k === 'helma' && Hero.look?.helma === false && UI.page !== 'zrcadlo') continue; const i = worn[slot], z = zk[k]; if (!i || z === 'skryt') continue; o[k] = setId(sp, z ?? this.kusu(i)); } return o;
   },
+  /** Zbraň a štít jsou vidět, jen když jsou opravdu nasazené. Ve zkušebním oblečení se dají schovat zvlášť. */
+  zbrane() { const D = Hero.look?.debug; if (D?.on) return { zbran: !D.bezZbrane, stit: !D.bezStitu }; const w = this.worn ||= Hero.list().slice(0, SLOTS); return { zbran: !!w[0], stit: !!w[1] }; },
   /** Zapíše do sbírky podoby všeho, co hrdina má nebo nosí. */
   sbirej() { this.worn = null; if (!Hero.isOn || !Hero.look) return; const sp = Hero.spec.k, s = (Hero.look.sbirka ||= {})[sp] ||= {}; let n = 0; for (const i of Hero.list()) { const k = i && MISTO_KUS[i.slot]; if (!k) continue; const b = 1 << this.kusu(i); if (!((s[k] || 0) & b)) { s[k] = (s[k] || 0) | b; n++; } } return n; },
   ma: (k, i, sp = Hero.spec.k) => !!((Hero.look?.sbirka?.[sp]?.[k] || 0) >> i & 1),
@@ -43,6 +45,7 @@ Pages.zrcadlo = () => {
 // ---------- Zkušební režim: každá záložka je jeden řádek, další přibudou sem ----------
 const Ladeni = {
   zal: 'obleceni', zam: null, kus: 'set',
+  zbran() { const D = Hero.look?.debug; return D?.on && Hrdina.ZBRANE[D.zbran] ? D.zbran : null; },
   get d() { const l = Hero.look ||= { ...LOOK0 }; return l.debug ||= { on: false, kusy: {} }; },
   zalozky: [
     ['obleceni', 'Oblečení', () => {

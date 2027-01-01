@@ -21,7 +21,7 @@ const Postavy = {
   put(h, x, y, z, yaw) { this.list.push({ h, x, y, z, yaw }); },
   /** Hráč. Vrací false, dokud hrdinové nejsou načtení. */
   player(dt, at, face) {
-    if (!this.isReady) return false; const p = Game.player, w = Game.world, v = Hero.v, h = this.me, sp = Hero.spec.k, wp = this.weapon(sp, Hero.look?.weapon); if (h.S.weapon !== wp) h.S.weapon = wp; h.S.kusy = Podoba.ted(); const s = Math.hypot(p.vx, p.vz), sea = w.p.sea, deep = p.y < sea - 1.05, high = p.y - w.height(p.x, p.z), isOver = !p.ground && w.height(p.x, p.z) < sea - 1.6 && p.y > sea - .3 && p.vy < -4.5;
+    if (!this.isReady) return false; const p = Game.player, w = Game.world, v = Hero.v, h = this.me, sp = Hero.spec.k, wp = Ladeni.zbran() || this.weapon(sp, Hero.look?.weapon), ma = Podoba.zbrane(); if (h.S.weapon !== wp) h.S.weapon = wp; h.S.bezZbrane = !ma.zbran; h.S.bezStitu = !ma.stit; h.S.kusy = Podoba.ted(); const s = Math.hypot(p.vx, p.vz), sea = w.p.sea, deep = p.y < sea - 1.05, high = p.y - w.height(p.x, p.z), isOver = !p.ground && w.height(p.x, p.z) < sea - 1.6 && p.y > sea - .3 && p.vy < -4.5;
     const fight = Hero.mobs.some(m => !m.dead && m.act >= 2 && Math.hypot(m.x - p.x, m.z - p.z) < 14) || !!v.target && Hero.mobs.some(m => m.id === v.target && !m.dead && Math.hypot(m.x - p.x, m.z - p.z) < 18);
     const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), t = Math.max(dt, .001), wasAir = this.airT || 0; this.airT = p.ground || deep ? 0 : wasAir + dt;
     // natočení, náklon do zatáčky a podle zrychlení, síla dopadu

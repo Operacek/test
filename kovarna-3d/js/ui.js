@@ -11,7 +11,7 @@ const UI = {
   page: null, shown: {}, picks: {}, kind: 'all', sort: 'kind',
   show(id, what, v) { const k = id + what; if (this.shown[k] === v) return; this.shown[k] = v; const e = $(id); if (what === 'html') e.innerHTML = v; else if (what === 'text') e.textContent = v; else if (what === 'hidden') e.hidden = v; else if (what === 'w') e.style.setProperty('--v', v); else e.classList.toggle(what, v); },
   open(page) { if (this.page === page) return this.close(); this.page = page; $('win').hidden = false; document.exitPointerLock?.(); this.html = null; this.render(); Sound.play('open'); },
-  close() { this.page = null; $('win').hidden = true; if (Game.isRunning) Main.grab(); else $('title').hidden = false; },
+  close() { this.page = null; this.uNpc = false; $('win').hidden = true; if (Game.isRunning) Main.grab(); else $('title').hidden = false; },
   render() { if (document.activeElement?.matches?.('#win input[type=text]')) return; const [cls, html] = Pages[this.page](); $('win').className = 'win ' + cls; if (html !== this.html) { const b = $('win').querySelector('.scroll'), top = b?.scrollTop || 0; $('win').innerHTML = this.html = html; const n = $('win').querySelector('.scroll'); if (n) n.scrollTop = top; } },
   frame(dt) {
     const p = Game.player, w = Game.world;

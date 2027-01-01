@@ -43,10 +43,13 @@ const Market = {
   next: l => l.by === null ? l.price : Math.ceil(l.price * 1.07 + 1),
   bid(id) { const l = this.data.lots.find(q => q.id === +id); if (!l || l.mine || l.by === 'ty') return; const kr = this.next(l); if (!Home.pay(kr, 0, 'money')) return; l.price = kr; l.by = 'ty'; l.end = Math.max(l.end, Game.time + 12); Sound.play('coin'); },
   offer(k, n) { n = Math.min(n, this.has(k)); const d = this.data; if (n < 1) return; if (d.lots.filter(l => l.mine).length >= 3) return UI.message('V aukci můžeš mít najednou tři věci.', 'bad'); Home.take({ [k]: n }); this.open({ k, n, mine: true, name: `${n}× ${nameOf(k).toLowerCase()}`, worth: this.mid(k) * n }, 90); UI.message('Tvoje zboží jde do aukce. Draží se minutu a půl.', 'good'); },
+  /** Zbraň nebo zbroj z výbavy jde do aukce. */
+  offerGear(n) { const i = Hero.list()[SLOTS + n]; if (!i) return; if (this.data.lots.filter(l => l.mine).length >= 3) return UI.message('V aukci můžeš mít najednou tři věci.', 'bad'); const name = Hero.itemName(i); Hero.core.rpg_drop(n); this.open({ gear: [i.slot, i.rarity, i.level, i.seed, i.source, i.plus], mine: true, name, worth: i.price * 1.2 }, 90); UI.message(`${name} jde do aukce. Draží se minutu a půl.`, 'good'); },
   rival(l) { const i = Math.floor(Math.random() * BIDDERS.length), kr = this.next(l); if (l.by === i || l.max[i] < kr) return; if (l.by === 'ty') { Game.player.credits += l.price; UI.message(`${BIDDERS[i]} tě přeplatil(a): ${l.name}, ${money(kr)} zl.`, 'bad'); } l.price = kr; l.by = i; l.end = Math.max(l.end, Game.time + 12); },
   close(l) {
+    if (l.gear && l.by === null && !Hero.core?.rpg_add(...l.gear)) { l.end = Game.time + 60; return UI.message(`O ${l.name} nebyl zájem a ve výbavě nemáš místo. Draží se dál.`); }
     const d = this.data; d.lots.splice(d.lots.indexOf(l), 1);
-    if (l.mine) { if (l.by === null) { put(Game.player.inv, l.k, l.n); UI.message(`O ${l.name} nebyl zájem, máš je zpět.`); } else { Game.earn(Math.round(l.price * (1 - this.fee))); this.count('auctioned'); UI.message(`Vydraženo: ${l.name} za ${money(l.price)} zl., koupil(a) ${BIDDERS[l.by]}.`, 'good'); } return; }
+    if (l.mine) { if (l.by === null) { if (!l.gear) put(Game.player.inv, l.k, l.n); UI.message(`O ${l.name} nebyl zájem, máš je zpět.`); } else { Game.earn(Math.round(l.price * (1 - this.fee))); this.count('auctioned'); UI.message(`Vydraženo: ${l.name} za ${money(l.price)} zl., koupil(a) ${BIDDERS[l.by]}.`, 'good'); } return; }
     if (l.by !== 'ty') return; this.count('won'); if (l.skin) Home.data.skins[l.skin] = 1; else if (l.fin) Home.data.fins[l.fin] = 1; else if (l.up) { if (UPGRADES[l.up].cost[up(l.up)]) Home.raise(l.up); else Game.earn(l.price); } else if (l.dust) Home.data.dust += l.dust; else this.arrive(l.k, l.n); UI.message(`Vyhrál jsi aukci: ${l.name}.`, 'good'); Sound.play('quest');
   },
   // ---------- Zakázky ----------

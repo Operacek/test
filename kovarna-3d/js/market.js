@@ -14,7 +14,7 @@ const Market = {
   goods() { return this.list ||= Goals.reachable().filter(k => this.base[k] && !/^(cr_|pu_)/.test(k)); },
   wave(k) { const h = hashOf(k.length * 31 + k.charCodeAt(0), k.charCodeAt(k.length - 1) * 7 + k.charCodeAt(1), 5), t = Game.time; return .17 * Math.sin(t / (420 + h % 500) + h % 97) + .09 * Math.sin(t / (110 + h % 90) + h % 53); },
   mid(k) { return this.base[k] * Math.max(.3, 1 + this.wave(k) + (this.data.push[k] || 0)); },
-  get fee() { return .05 - up('trade') * .007; },
+  get fee() { return .05 - up('trade') * .006 - Skill.get('trade') * .03; },
   has: k => (Game.player.inv[k] || 0) + (Home.data.store[k] || 0),
   move(k, n) { return Math.min(.4, n * this.base[k] / 40000); },
   /** Celková cena obchodu. Velký nákup cenu zvedá, velký prodej ji sráží. */

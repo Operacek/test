@@ -64,7 +64,7 @@ const steps = (first, k, n) => Array.from({ length: n }, (_, i) => Math.round(fi
 Object.assign(UPGRADES.drill, { price: steps(800, 2.5, 5), dust: dusts(6, 5) }); Object.assign(UPGRADES.shop, { price: steps(600, 2.6, 5), dust: dusts(5, 5) });
 for (const [k, name, text, a, b] of [
   ['reach', 'Delší dosah vrtáku', 'Každý stupeň přidá 3 metry dosahu.', 500, 4], ['luck', 'Citlivější vrták', 'Každý stupeň dá o desetinu víc z těžby.', 900, 6], ['jet', 'Větší nádrž trysek', 'Každý stupeň prodlouží let o pětinu.', 600, 4], ['legs', 'Rychlejší nohy', 'Každý stupeň zrychlí chůzi i běh o 4 %.', 500, 4], ['suit', 'Pevnější skafandr', 'Každý stupeň ubere desetinu ze zranění.', 500, 4],
-  ['lamp', 'Silnější svítilna', 'Pod zemí a v noci uvidíš dál.', 400, 3], ['scan', 'Lepší skener', 'Za každý objev dostaneš o čtvrtinu víc.', 500, 4], ['grow', 'Hnojivo a mazivo', 'Záhony, studny a prosévačky vyrábí o čtvrtinu víc.', 700, 5], ['trade', 'Obchodní známosti', 'Na tržišti zaplatíš menší poplatek.', 1000, 7],
+  ['lamp', 'Silnější svítilna', 'Pod zemí a v noci uvidíš dál.', 400, 3], ['scan', 'Lepší skener', 'Za každý objev dostaneš o čtvrtinu víc.', 500, 4], ['grow', 'Hnojivo a mazivo', 'Záhony, studny a prosévačky vyrábí o čtvrtinu víc.', 700, 5], ['hover', 'Vznášedlo', 'Klávesa V ho přivolá. Každý stupeň zrychlí jízdu po planetě.', 2500, 16], ['trade', 'Obchodní známosti', 'Na tržišti zaplatíš menší poplatek.', 1000, 7],
 ]) UPGRADES[k] = { name, text, price: steps(a, 2.5, 5), dust: dusts(b, 5) };
 /** Stupeň vylepšení. */
 const up = k => Home.data.up[k] || 0;

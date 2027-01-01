@@ -15,7 +15,7 @@ const Rust = {
     if (!this.core || w.isJs || w.p.isTown || w.edits.size) return false;
     const size = w.p.isIsland ? Home.radius : 0; if (w.rid && w.rsize === size) return true;
     if (w.rid) { this.old?.unregister(w); this.core.world_free(w.rid); }
-    const p = w.p, l = w.look, flat = [size, p.sea, p.hill, p.peak, p.mesa || 0, ...l.grass[0], ...l.grass[1], ...l.soil, ...l.rock[0], ...l.rock[1], ...l.sand, ...l.snow, l.leaf.length, 0, 0, ...l.leaf.flat(), p.ores.length, ...p.ores.flatMap(([k, n]) => [...linear(ORE_LOOK[k]), n]), p.flora.length, ...p.flora.flatMap(([m, n, a, b]) => [n, a, b, m === 'rock' ? 1 : 0])];
+    const p = w.p, l = w.look, flat = [size, p.sea, p.hill, p.peak, p.mesa || 0, ...l.grass[0], ...l.grass[1], ...l.soil, ...l.rock[0], ...l.rock[1], ...l.sand, ...l.snow, l.leaf.length, 0, 0, ...l.leaf.flat(), p.ores.length, ...p.ores.flatMap(([k, n]) => [...linear(ORE_LOOK[k]), n]), p.flora.length, ...p.flora.flatMap(([m, n, a, b]) => [n, a, b, STONES[m] ? 1 : 0])];
     const at = this.core.setup(); new Float64Array(this.core.memory.buffer, at, 256).fill(0).set(flat); // nejdřív adresa: volání může paměť zvětšit
     w.rid = this.core.world_new(w.seed >>> 0); w.rsize = size; this.old?.register(w, w.rid, w); return true;
   },
@@ -48,6 +48,6 @@ const RustWorld = {
   unpackDug(l) { for (const [tx, tz] of l) this.openTile(tx, tz); for (const [tx, tz, y, a] of l) { this.block(this.openTile(tx, tz), y); const at = Rust.core.block_data(this.rid, tx, tz, y, 1), d = new Float32Array(Rust.core.memory.buffer, at, TILE ** 3); for (let i = 0; i < a.length; i++) d[i] = a[i] === -32768 ? NaN : a[i] / 64; } },
   grow(cx, cz, k) {
     const at = Rust.core.cell(this.rid, cx, cz), n = Rust.out(at, 1)[0], q = Rust.out(at, 1 + n * 12), F = this.p.flora;
-    return Array.from({ length: n }, (_, i) => { const o = 1 + i * 12, isOre = q[o] >= F.length, model = isOre ? 'ore' : F[q[o]][0], item = isOre ? this.p.ores[q[o + 1]][0] : model === 'rock' ? 'rubble' : 'biomass', g = { i, cell: k, model, x: q[o + 2], y: q[o + 3], z: q[o + 4], yaw: q[o + 5], s: q[o + 6], h: q[o + 7], seed: q[o + 8], tint: [q[o + 9], q[o + 10], q[o + 11]], item }; if (isOre) g.glow = .12; return g; });
+    return Array.from({ length: n }, (_, i) => { const o = 1 + i * 12, isOre = q[o] >= F.length, model = isOre ? 'ore' : F[q[o]][0], item = isOre ? this.p.ores[q[o + 1]][0] : STONES[model] || 'biomass', g = { i, cell: k, model, x: q[o + 2], y: q[o + 3], z: q[o + 4], yaw: q[o + 5], s: q[o + 6], h: q[o + 7], seed: q[o + 8], tint: [q[o + 9], q[o + 10], q[o + 11]], item }; if (isOre) g.glow = .12; return g; });
   },
 };

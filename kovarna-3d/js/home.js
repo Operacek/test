@@ -33,14 +33,14 @@ Object.assign(WORLDS, { home: { ...WORLDS.vesna, name: 'Můj ostrov', kind: 'Oso
 
 const Home = {
   data: null,
-  fresh: () => ({ level: 0, up: { beam: 0, drill: 0, store: 0, shop: 0 }, builds: [], mines: [], store: {}, jobs: [], dust: 0, acc: {}, fins: { plain: 1 }, fin: 'plain', skins: {}, wear: {}, set: { name: '', sky: 'auto', grass: true, trees: true }, market: null }),
+  fresh: () => ({ level: 0, up: { beam: 0, drill: 0, store: 0, shop: 0 }, builds: [], mines: [], store: {}, jobs: [], dust: 0, acc: {}, fins: { plain: 1 }, fin: 'plain', skins: {}, wear: {}, course: {}, set: { name: '', sky: 'auto', grass: true, trees: true }, market: null }),
   /** Doplní do staršího uložení, co přibylo. */
   load(s) { const d = this.data = Object.assign(this.fresh(), s); for (const m of d.mines) if (m.x === undefined) { [m.x, m.z] = this.slotAt(m.slot); delete m.slot; } this.gridOf = null; },
   /** Mřížka 8 m: které díly jsou kde, a kolik jich od každého druhu stojí. */
   index() { const B = this.data.builds; if (this.gridOf === B && this.gridN === B.length) return this.grid; this.gridOf = B; this.gridN = B.length; this.grid = new Map(); this.tally = {}; for (const b of B) { this.tally[b.k] = (this.tally[b.k] || 0) + 1; for (let j = Math.floor((b.z - 4) / 8); j <= (b.z + 4) / 8; j++) for (let i = Math.floor((b.x - 4) / 8); i <= (b.x + 4) / 8; i++) { const k = (i + 512) * 1024 + j; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } } return this.grid; },
   around(x, z) { return this.index().get((Math.floor(x / 8) + 512) * 1024 + Math.floor(z / 8)) || []; },
   get count() { this.index(); return this.tally; },
-  get radius() { return ISLAND.sizes[this.data.level]; }, get cap() { return STORE[up('store')] + 250 * (this.count.chest || 0); },
+  get radius() { return ISLAND.sizes[this.data.level]; }, get cap() { return Math.round((STORE[up('store')] + 250 * (this.count.chest || 0)) * (1 + Skill.get('build'))); },
   get isHere() { return Game.world.p.isIsland; },
   raw(w, x, z) { const r = Math.hypot(x, z), R = this.radius, a = Math.atan2(z, x), edge = R + w.a.at(Math.cos(a) * 2.2 + 7, Math.sin(a) * 2.2) * 5, h = 7.7 + w.a.fbm(x / 26, z / 26, 2) * (.25 + 2.2 * smooth(R * .6, R * .95, r)); return lerp(h, 1.6 + w.a.at(x / 12, z / 12) * .4, smooth(edge - 9, edge - 1, r)) - smooth(edge, edge + 16, r) * 24; },
   slotAt(i) { const a = i * 2.399 + .7, r = this.radius * (.48 + (i % 3) * .13); return [Math.cos(a) * r, Math.sin(a) * r]; },
@@ -68,10 +68,10 @@ const Home = {
   step(dt) {
     const d = this.data; for (const m of d.mines) { m.t += dt * this.rate(m) / 60; if (m.t >= 1) { const n = Math.floor(m.t); m.t -= n; const got = this.put(m.k, n); m.isFull = !got; if (got) Game.made[m.k] = (Game.made[m.k] || 0) + got; } }
     for (const k in this.count) if (PIECES[k].makes) for (const [q, n] of Object.entries(PIECES[k].makes)) { const a = d.acc[q] = (d.acc[q] || 0) + dt * n / 60 * this.count[k] * (1 + up('grow') * .25); if (a >= 1) { d.acc[q] = a % 1; const got = this.put(q, Math.floor(a)); if (got) Game.made[q] = (Game.made[q] || 0) + got; } }
-    const j = d.jobs[0]; if (j) { const r = RECIPE[j.id]; if (!j.isOn) { if (!this.has(r.in)) { d.jobs.shift(); UI.message(`Dílna nemá suroviny na: ${nameOf(Object.keys(r.out)[0]).toLowerCase()}.`, 'bad'); return; } this.take(r.in); j.isOn = 1; j.t = 0; } j.t += dt * (1 + up('shop') / 3); if (j.t >= r.time) { for (const k in r.out) { this.put(k, r.out[k]); Game.made[k] = (Game.made[k] || 0) + r.out[k]; } j.isOn = 0; if (--j.n <= 0) d.jobs.shift(); } }
+    const j = d.jobs[0]; if (j) { const r = RECIPE[j.id]; if (!j.isOn) { if (!this.has(r.in)) { d.jobs.shift(); UI.message(`Dílna nemá suroviny na: ${nameOf(Object.keys(r.out)[0]).toLowerCase()}.`, 'bad'); return; } this.take(r.in); j.isOn = 1; j.t = 0; } j.t += dt * (1 + up('shop') / 3 + Skill.get('craft')); if (j.t >= r.time) { for (const k in r.out) { this.put(k, r.out[k]); Game.made[k] = (Game.made[k] || 0) + r.out[k]; if (GEAR.includes(k)) { UI.message(`Nová výstroj: ${nameOf(k)}. Už ji máš na sobě.`, 'good'); Sound.play('quest'); } } Game.made.crafted = (Game.made.crafted || 0) + 1; j.isOn = 0; if (--j.n <= 0) d.jobs.shift(); } }
   },
   hasPiece(k) { return !!this.count[k]; },
-  recipes(k) { return RECIPES.filter(r => (k === 'furnace' ? r.m === 'm_furnace' || r.m === 'm_blast' : (r.m === 'm_assembler' || r.m === 'm_chem') && !LOCKED_RECIPES[Object.keys(r.out)[0]]) && !Object.keys(r.in).some(q => /^(cr_|pu_)/.test(q))); },
+  recipes(k) { return RECIPES.filter(r => (k === 'furnace' ? r.m === 'm_furnace' || r.m === 'm_blast' : (r.m === 'm_assembler' || r.m === 'm_chem') && (!LOCKED_RECIPES[Object.keys(r.out)[0]] || GEAR.includes(Object.keys(r.out)[0]))) && !Object.keys(r.in).some(q => /^(cr_|pu_)/.test(q))); },
   job(id, n) { const r = RECIPE[id]; if (!this.has(r.in)) return UI.message('Na tohle nemáš suroviny v batohu ani ve skladu.', 'bad'); if (this.data.jobs.length > 11) return; this.data.jobs.push({ id, n, t: 0 }); },
 
   // ---------- Stavba ----------
@@ -144,10 +144,12 @@ const Home = {
   },
 
   // ---------- Přenos ----------
-  async travel(to = this.isHere ? 'vesna' : 'home') {
+  /** Kurz na planetu se platí jednou, potom tam létáš zdarma. */
+  course(k) { const c = WORLDS[k].course, d = this.data; if (!c || d.course[k]) return true; if (!this.has(c)) { UI.message('Na kurz ti chybí palivo nebo díly. Vyrobíš je v dílně, nebo koupíš ve městě.', 'bad'); return false; } this.take(c); d.course[k] = 1; UI.message(`Kurz na planetu ${WORLDS[k].name} je zapsaný.`, 'good'); return true; },
+  async travel(to = this.isHere ? Game.planet || 'vesna' : 'home') {
     const from = Game.world.key; if (this.isBusy || !Game.isRunning || to === from) return; const p = Game.player; if (p.hurtAt && Game.time - p.hurtAt < 4) return UI.message('Těsně po zranění se přenést nejde.', 'bad');
     this.isBusy = true; Game.spots[from] = [p.x, p.y, p.z, p.yaw]; Game.ghost = Game.plan = Game.piece = null; Sound.play('warp'); $('warp').className = 'on'; await new Promise(r => setTimeout(r, 450));
-    const w = Game.world = Game.worlds[to] ||= new World(to, Game.worlds.vesna.seed + (to === 'town' ? 9 : 5)); Gfx.clearWorld(); Life.list = []; const s = to === 'town' ? Town.ARRIVE : (to === 'home' && this.data.set.spawn) || Game.spots[to] || [0, w.height(0, 6) + .2, 6, 0]; Object.assign(p, { x: s[0], y: Math.max(s[1], w.isDug(s[0], s[2]) ? s[1] : w.height(s[0], s[2])), z: s[2], yaw: s[3], vx: 0, vy: 0, vz: 0 }); Game.old = null; p.sky = 1;
-    await Gfx.ready(w, Player.eye(p)); $('warp').className = ''; this.isBusy = false; UI.message({ home: 'Tohle je tvůj ostrov. B staví, O otevře správu, H tě přenese jinam.', town: 'Vítej v Obchodním městě. Přijdeš-li k někomu blíž, promluvíš si s ním klávesou E.', vesna: 'Zpátky na planetě Vesna.' }[to], 'good'); if (to !== 'vesna') Game.made[to] = 1; Game.made.trip = (Game.made.trip || 0) + 1; Save.now();
+    const w = Game.world = Game.worlds[to] ||= new World(to, to === 'town' ? TOWN_SEED : Game.worlds.vesna.seed + 5 + 100 * Math.max(0, PLANET_KEYS.indexOf(to))); Gfx.clearWorld(); Life.list = []; const s = to === 'town' ? Town.ARRIVE : (to === 'home' && this.data.set.spawn) || Game.spots[to] || (w.p.isLone ? [0, w.height(0, 6) + .2, 6, 0] : [20, w.height(20, 14) + .2, 14, -2.1]); if (!w.p.isLone) Game.planet = to; p.ride = false; Object.assign(p, { x: s[0], y: Math.max(s[1], w.isDug(s[0], s[2]) ? s[1] : w.height(s[0], s[2])), z: s[2], yaw: s[3], vx: 0, vy: 0, vz: 0 }); Game.old = null; p.sky = 1;
+    await Gfx.ready(w, Player.eye(p)); $('warp').className = ''; this.isBusy = false; UI.message(({ home: 'Tohle je tvůj ostrov. B staví, O otevře správu, H tě přenese jinam.', town: 'Vítej v Obchodním městě. Přijdeš-li k někomu blíž, promluvíš si s ním klávesou E.', })[to] || `Planeta ${w.p.name}. ${w.p.text || ''}`, 'good'); if (to !== 'vesna') Game.made[to] = 1; Weather.now = 0; Game.made.trip = (Game.made.trip || 0) + 1; Save.now();
   },
 };

@@ -17,12 +17,13 @@ const Solid = {
   /** Vytlačí postavu ze všeho pevného. @returns výška podlahy stavby pod ní */
   resolve(w, p, st, sd) {
     let deck = -1e9;
-    for (const o of w.near(p.x, p.z, 3.5)) { if (!SOLID[o.model]) continue; const y = o.y + w.edit(o.x, o.z), isStone = o.model === 'rock' || o.model === 'ore'; deck = Math.max(deck, this.post(p, o.x, o.z, SOLID[o.model] * o.s * (isStone ? .95 : 1), y, y + (isStone ? .95 * o.h : TALL[o.model] * o.h * (o.model === 'shroom' ? .98 : .9)), .3)); }
+    for (const o of w.near(p.x, p.z, 3.5)) { if (!SOLID[o.model]) continue; const y = o.y + w.edit(o.x, o.z), isStone = STONES[o.model] || o.model === 'ore'; deck = Math.max(deck, this.post(p, o.x, o.z, SOLID[o.model] * o.s * (isStone ? .95 : 1), y, y + (isStone ? (o.model === 'spire' ? 4 : .95) * o.h : TALL[o.model] * o.h * (o.model === 'shroom' ? .98 : .9)), .3)); }
     if (sd < 17 && p.y > st.y - 2) {
       if (sd < 13 && p.y > st.y - .8) deck = Math.max(deck, st.y + .6);
       const c = Math.cos(st.yaw), s = Math.sin(st.yaw), y = st.y + .6; for (const [x, z, r, h] of [...this.PARTS, ...this.EXTRA[st.kind]]) deck = Math.max(deck, this.post(p, st.x + c * x + s * z, st.z - s * x + c * z, r, y, y + h, .3));
       const a = p.x - st.dome[0], b = p.z - st.dome[1], d = Math.hypot(a, b) || .01; if (d < 6.55) { const roof = y + this.top(Math.min(d, 6.2)); if (d < 6.2 && p.y >= roof - .9) { deck = Math.max(deck, roof); if (d > 3.9 && p.y < roof + .1) { p.vx += a / d * .45; p.vz += b / d * .45; } } else if (p.y < roof) { const r = this.wide(clamp(p.y - y, 0, 7)) + .36; if (d < r) { p.x = st.dome[0] + a / d * r; p.z = st.dome[1] + b / d * r; const q = (p.vx * a + p.vz * b) / d; if (q < 0) { p.vx -= q * a / d; p.vz -= q * b / d; } } } }
     }
+    for (const q of Wreck.near(w, p)) if (Math.abs(q.x - p.x) < 6 && Math.abs(q.z - p.z) < 6) deck = Math.max(deck, this.post(p, q.x, q.z, 1.9, q.y, q.y + 2, .3));
     return w.p.isIsland ? Math.max(deck, Home.collide(p)) : w.p.isTown ? Math.max(deck, Town.collide(p)) : deck;
   },
 };
@@ -30,14 +31,14 @@ const Solid = {
 const Player = {
   /** @param k {f, b, l, r, jump, run, down} */
   step(p, w, dt, k) {
-    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, speed = (wet ? 3.6 : k.run && f > 0 ? 9.6 : 5.4) * (1 + up('legs') * .04), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, speed = (wet ? 3.6 : k.run && f > 0 ? 9.6 : 5.4) * (1 + up('legs') * .04 + Skill.get('go')) * (p.ride && !wet && !isCave ? 2 + up('hover') * .45 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const wx = (-sy * f + cy * s) / l * speed, wz = (-cy * f - sy * s) / l * speed, grip = p.ground ? 46 : wet ? 12 : 15;
     p.vx = approach(p.vx, wx, grip * dt); p.vz = approach(p.vz, wz, grip * dt);
     if (k.jump && !p.held && p.ground) { p.vy = 6.4 * Math.sqrt(w.p.g); p.ground = false; Sound.play('jump'); Game.made.jump = (Game.made.jump || 0) + 1; }
     // trysky jednou chytí a hoří, dokud hráč drží mezerník a má palivo. Tah se k rychlosti stoupání blíží plynule.
     if (!k.jump || p.ground || p.jet <= 0) p.isJet = false; else if (!p.held || p.vy < 3.4) p.isJet = true;
     p.held = k.jump; p.thrust = approach(p.thrust || 0, p.isJet ? 1 : 0, dt * 7);
-    if (p.isJet) { p.vy += (15.5 * w.p.g + clamp((7.5 - p.vy) * 4, -12, 20)) * p.thrust * dt; p.jet = Math.max(0, p.jet - dt / (2.6 * (1 + up('jet') * .2 + Skins.perk('jet') / 100))); Game.made.jet = (Game.made.jet || 0) + dt; }
+    if (p.isJet) { p.vy += (15.5 * w.p.g + clamp((7.5 - p.vy) * 4, -12, 20)) * p.thrust * dt; p.jet = Math.max(0, p.jet - dt / (2.6 * [1, 1, 1.5, 2.5][gear('jet')] * (1 + up('jet') * .2 + Skins.perk('jet') / 100))); Game.made.jet = (Game.made.jet || 0) + dt; }
     p.vy -= (wet ? 3 : 15.5 * w.p.g) * dt; if (wet) { p.vy *= 1 - 2.2 * dt; if (k.jump) p.vy += 14 * dt; if (k.down) p.vy -= 12 * dt; }
     p.vy = Math.max(p.vy, -42);
     const x0 = p.x, z0 = p.z, h0 = w.height(x0, z0); if (!isCave) { p.x += p.vx * dt; p.z += p.vz * dt; }
@@ -57,17 +58,18 @@ const Player = {
     if (isCave) { /* vyřešeno výš */ } else if (p.ground) { const n = w.normal(p.x, p.z); if (n[1] < .62 && deck < p.y - .1) { p.vx += n[0] * 26 * dt; p.vz += n[2] * 26 * dt; } p.jet = Math.min(1, p.jet + dt * .9); } else p.jet = Math.min(1, p.jet + dt * .05);
     const v = Math.hypot(p.vx, p.vz), step = Math.floor(p.ph / Math.PI); p.walked += v * dt; if (p.ground) { p.ph += v * dt * 1.9; if (Math.floor(p.ph / Math.PI) !== step) Sound.play('step'); }
     p.bob = lerp(p.bob || 0, p.ground ? Math.min(1, v / 6) : 0, dt * 8);
-    if (!p.hurtAt || Game.time - p.hurtAt > 6) p.hp = Math.min(100, p.hp + dt * 4);
+    const danger = w.p.lava && p.y < w.p.sea + .15 ? 40 : w.p.need > gear('suit') ? 5 : 0; if (danger) { p.hp -= danger * dt; if (p.hp <= 0 || Game.time - (p.warned ?? -9) > 7) { p.warned = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0) this.hurt(p, 0); if (danger < 9) UI.message(`Tady ti nestačí skafandr. Potřebuješ ${ITEMS['suit' + w.p.need].name.toLowerCase()}.`, 'bad'); } }
+    if (!danger && (!p.hurtAt || Game.time - p.hurtAt > 6)) p.hp = Math.min(100, p.hp + dt * 4);
   },
   hurt(p, n) { if (Game.world.p.isTown) return; p.hp -= n * (1 - up('suit') * .1); p.hurtAt = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0) { const w = Game.world, s = w.p.isLone ? { x: -9, z: 6, y: w.height(0, 6) } : w.stationNear(p.x, p.z); Object.assign(p, { hp: 100, x: s.x + 9, z: s.z, y: s.y + 1, vx: 0, vy: 0, vz: 0 }); UI.message(w.p.isLone ? 'Ztratil jsi vědomí. Probudil ses uprostřed ostrova.' : 'Ztratil jsi vědomí. Probudil ses u nejbližší stanice.', 'bad'); } },
   eye: p => [p.x, p.y + EYE + Math.abs(Math.sin(p.ph)) * .055 * (p.bob || 0), p.z],
   dir: p => { const c = Math.cos(p.pitch); return [-Math.sin(p.yaw) * c, Math.sin(p.pitch), -Math.cos(p.yaw) * c]; },
 };
 /** Překážky: poloměr kmene a výška v násobku velikosti. */
-const SOLID = { tree: .42, shroom: .42, palm: .32, rock: .85, ore: .85 }, TALL = { tree: 7, shroom: 7, palm: 7.6, rock: 1, ore: 1.1, bush: 1 };
-const NAMES = { tree: 'Mechový strom', shroom: 'Lucernovka', palm: 'Spirálová palma', bush: 'Korálkový keř', rock: 'Kámen', ore: 'Rudná žíla' };
+const SOLID = { spire: .75, gem: .7, tree: .42, shroom: .42, palm: .32, rock: .85, ore: .85 }, TALL = { spire: 2.6, gem: .8, tree: 7, shroom: 7, palm: 7.6, rock: 1, ore: 1.1, bush: 1 };
+const NAMES = { spire: 'Skalní jehla', gem: 'Krystal', tree: 'Mechový strom', shroom: 'Lucernovka', palm: 'Spirálová palma', bush: 'Korálkový keř', rock: 'Kámen', ore: 'Rudná žíla' };
 /** Kolik kusů dá jedna věc. Roste s výškou, vzácné rudy dávají míň. */
-const yieldOf = o => Math.max(1, Math.round((o.model === 'ore' ? o.s * 14 * (rarity(o.item)?.[2] || 1) : TALL[o.model] * o.h * ({ rock: 5, bush: 3 }[o.model] || 1.7)) * bonus())), bonus = () => 1 + up('luck') * .1 + Skins.perk('tool') / 100;
+const yieldOf = o => Math.max(1, Math.round((o.model === 'ore' ? o.s * 14 * (rarity(o.item)?.[2] || 1) : TALL[o.model] * o.h * ({ rock: 5, bush: 3, spire: 5, gem: 9 }[o.model] || 1.7)) * bonus())), bonus = () => 1 + Skill.get('mine') + up('luck') * .1 + Skins.perk('tool') / 100;
 
 const Mining = {
   get REACH() { return 22 + up('reach') * 3; },
@@ -77,6 +79,7 @@ const Mining = {
   touch(w, o, eye, d) {
     const y0 = o.y + w.edit(o.x, o.z) - .06 * o.s;
     if (o.model === 'ore' || o.model === 'rock') return this.ball(eye, d, [o.x, y0 + .4 * o.h, o.z], [1.15 * o.s, 1.05 * o.h, 1.12 * o.s]);
+    if (o.model === 'spire') return this.ball(eye, d, [o.x, y0 + 2 * o.h, o.z], [.85 * o.s, 2.3 * o.h, .85 * o.s]); if (o.model === 'gem') return this.ball(eye, d, [o.x, y0 + .6 * o.h, o.z], [.85 * o.s, .95 * o.h, .85 * o.s]);
     if (o.model === 'bush') return this.ball(eye, d, [o.x, y0 + .5 * o.h, o.z], [.95 * o.s, .8 * o.h, .95 * o.s]);
     const tall = TALL[o.model] * o.h, crown = o.model === 'tree' ? 1.9 : 2.4, hits = [this.ball(eye, d, [o.x, y0 + tall * .83, o.z], [crown * o.s, tall * .17, crown * o.s])];
     const a = d[0] * d[0] + d[2] * d[2], x = eye[0] - o.x, z = eye[2] - o.z, b = x * d[0] + z * d[2], r = .55 * o.s, q = b * b - a * (x * x + z * z - r * r), t = q > 0 && a > 1e-6 ? (-b - Math.sqrt(q)) / a : -1, y = eye[1] + d[1] * t; hits.push(t > 0 && y > y0 - .3 && y < y0 + tall ? t : -1);
@@ -101,11 +104,13 @@ const Mining = {
     if (!k) { if (!this.poor) { this.poor = 1; setTimeout(() => { this.poor = 0; }, 4000); UI.message('Na přidávání zeminy potřebuješ kamení, jíl nebo písek.', 'bad'); } return false; }
     const { n } = w.carve(c, r, -1); Game.made.fill = (Game.made.fill || 0) + n; if (n) put(p.inv, k, -Math.min(p.inv[k], Math.ceil(n / 5))); return true;
   },
+  /** Tvrdé rudy chtějí lepší vrták. */
+  canCut(k) { const n = HARD[k] || 1; if (gear('drill') >= n) return true; if (!this.saidHard) { this.saidHard = 1; setTimeout(() => { this.saidHard = 0; }, 5000); UI.message(`${nameOf(k)} je moc tvrdá. Vyrob v dílně ${ITEMS['drill' + n].name.toLowerCase()}.`, 'bad'); } return false; },
   /** Vrtání paprskem. @returns jestli se něco děje */
   drill(w, p, hit, dt) {
     if (!hit) return false; if (hit.kind === 'piece') return true;
     if (hit.kind === 'thing') {
-      const o = hit.o; o.hp = (o.hp ?? (o.model === 'ore' ? 1.5 : .5) * o.s + .25) - dt * .9 * (1 + Skins.perk('beam') / 100); o.shake = 1;
+      const o = hit.o; if (!this.canCut(o.item)) return false; o.hp = (o.hp ?? (o.model === 'ore' ? 1.5 : .5) * o.s + .25) - dt * .9 * (1 + Skins.perk('beam') / 100); o.shake = 1;
       if (o.hp <= 0) { w.gone.set(o.cell + ':' + o.i, Game.time); Game.give(o.item, yieldOf(o)); if (o.item === 'biomass' && chance(.25)) Game.give('spore', 1); Parts.burst([o.x, o.y + Math.min(3, TALL[o.model] * o.h * .5), o.z], 30, o.tint, 5); Sound.play('break'); Game.made.cut = (Game.made.cut || 0) + 1; }
       return true;
     }
@@ -113,7 +118,7 @@ const Mining = {
     const c = [0, 1, 2].map(i => hit.p[i] - hit.dir[i] * r * .42); if (!this.canDig(w, c, r)) return true;
     const deep = w.height(c[0], c[2]) - c[1], { n, got } = w.carve(c, r, 1);
     if (Math.abs(hit.dir[1]) < .45 && hit.d < 5 && r < 1.9) { const low = w.carve([c[0], p.y + 1.06, c[2]], 1.12, 1); for (const m in low.got) got[m] = (got[m] || 0) + low.got[m]; } // tunel před sebou je hned na výšku postavy
-    for (const m in got) { const k = m === 'soil' ? pick(['clay', 'sand']) : m === 'rock' ? 'rubble' : m, q = got[m] * (ITEMS[m] ? .8 : .22) * bonus(), full = Math.floor(q) + (chance(q % 1) ? 1 : 0); if (full) Game.give(k, full); }
+    for (const m in got) { const k = m === 'soil' ? pick(['clay', 'sand']) : m === 'rock' ? 'rubble' : m, q = got[m] * (ITEMS[m] ? .8 : .22) * bonus(), full = Math.floor(q) + (chance(q % 1) ? 1 : 0); if (full && gear('drill') >= (HARD[k] || 1)) Game.give(k, full); }
     if (n) { Parts.burst(hit.p, 5, deep < 2.5 ? w.look.soil : w.look.rock[0], 3); Game.made.dug = (Game.made.dug || 0) + n; }
     for (const o of w.near(c[0], c[2], r + 1)) if (Math.hypot(o.x - c[0], o.z - c[2]) < r + .3 && w.den(o.x, o.y - .5, o.z) <= 0) { w.gone.set(o.cell + ':' + o.i, Game.time); Game.give(o.item, yieldOf(o)); } // co ztratí půdu pod kořeny, spadne
     return true;

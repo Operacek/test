@@ -1,1 +1,2 @@
 Textury: Poly Haven (polyhaven.com), licence CC0. Pouzite sady: leafy_grass, forest_ground_04, brown_mud_03, rock_face_03, coast_sand_01, snow_02, bark_brown_02, rock_boulder_dry, concrete_wall_007, metal_plate_02, wood_planks_grey.
+Modely v art/models.js a textury v mod/: Poly Haven, licence CC0. Seznam je v ASSETS.md.

@@ -13,6 +13,8 @@ const ORE_LOOK = { ore_cu: '#ff8a4a', ore_sn: '#dfeaf2', ore_fe: '#b8735a', coal
 const STATION_CELL = 2600, CELL = 32, GEN = 2;
 const STATION_NAMES = ['Ozvěna', 'Křižovatka', 'Jantar', 'Severka', 'Mlýn', 'Kotva', 'Hvozd', 'Lucerna', 'Brod', 'Pramen', 'Skála', 'Majáček', 'Oáza', 'Hnízdo', 'Zvonice', 'Přístav'], STATION_TINTS = ['#e58a6a', '#6fb8c8', '#e0b04a', '#9a86d0', '#7fb87a', '#d87a9a', '#c8ccd8'];
 
+/** Kameny a krystaly, které se drtí jako skála. */
+const STONES = { rock: 'rubble', spire: 'rubble', gem: 'quartz' };
 /** Na osobním ostrově žádná osada není. */
 const NOWHERE = { id: 'nic', x: 1e7, y: 0, z: 1e7, dome: [1e7, 1e7], yaw: 0, kind: 0, name: '', isHome: true };
 
@@ -81,7 +83,7 @@ class World {
       const ny = this.normal(x, z, 1.5)[1]; if (ny < (more.slope || .8)) return;
       list.push({ i: list.length, cell: k, model, x, y, z, yaw, s: size, h: size * (.85 + r() * .3), seed: r(), ...more });
     };
-    for (const [model, rate, a, b] of p.flora) { const n = rate * (model === 'rock' ? 1 : .25 + lush * 1.5), c2 = Math.floor(n + r()); for (let i = 0; i < c2; i++) { const isRock = model === 'rock'; put(model, a, b, { tint: isRock ? mix3(this.look.rock[0], this.look.rock[1], r()) : this.look.leaf[Math.floor(r() * this.look.leaf.length)], item: isRock ? 'rubble' : 'biomass', slope: isRock ? .6 : .82 }); } }
+    for (const [model, rate, a, b] of p.flora) { const n = rate * (STONES[model] ? 1 : .25 + lush * 1.5), c2 = Math.floor(n + r()); for (let i = 0; i < c2; i++) { const isRock = !!STONES[model]; put(model, a, b, { tint: isRock ? mix3(this.look.rock[0], this.look.rock[1], r()) : this.look.leaf[Math.floor(r() * this.look.leaf.length)], item: STONES[model] || 'biomass', slope: isRock ? .6 : .82 }); } }
     if (p.ores.length && r() < .30) { const all = p.ores.reduce((q, o) => q + o[1], 0); let v = r() * all; const ore = p.ores.find(o => (v -= o[1]) <= 0) || p.ores[0]; for (let i = 0; i < 1 + Math.floor(r() * 2); i++) put('ore', .8, 1.7, { tint: linear(ORE_LOOK[ore[0]]), item: ore[0], slope: .55, glow: .12 }); }
     return list;
   }

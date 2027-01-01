@@ -1,6 +1,6 @@
 'use strict';
 /** Obchodní město: společné místo s trhem, aukcí, zakázkami, obchodníky a různými blbinami. Kopat ani útočit se tu nedá. */
-const TOWN_R = 42, DECK = 8.14;
+const TOWN_SEED = 4711, TOWN_R = 42, DECK = 8.14;
 const TRADERS = [
   { name: 'Bořek Rudný', job: 'suroviny', tab: 'trade', kind: 'raw', tint: '#c8643c', lines: ['Kámen je kámen. Ale můj kámen je lepší kámen.', 'Kdysi jsem prodal díru. Vrátili mi ji, byla prázdná.', 'Ceny se hýbou každou minutu. Já ne, bolí mě záda.'] },
   { name: 'Zdeňka Plechová', job: 'kovy a díly', tab: 'trade', kind: 'part', tint: '#5a84a8', lines: ['Plech ohneš. Mě ne.', 'Ozubené kolo je jen kolo, které se umí zakousnout.', 'Šrouby počítám ze spaní. Došla jsem k milionu.'] },
@@ -28,6 +28,7 @@ const Town = {
     add('hall', 'c_hall', 0, -34, 5.2, 7); for (const s of [-1, 1]) add('hallside', null, s * 6.4, -34, 2, 7); add('gate', 'c_gate', 0, 33, .01, 0, { name: 'Přenosová brána', text: 'na planetu nebo na ostrov', verb: 'otevřít', act: 'warp', reach: 4 });
     add('pool', 'b_fountain', 0, 0, 4.1, 1.7, { s: 3.4, name: 'Fontána přání', text: 'přání za 1 kredit', verb: 'hodit minci', act: 'wish' }); add('duck', null, 0, 4.4, .01, 0, { name: 'Generální ředitel', text: 'obří kachna, vede celé město', verb: 'zakvákat', act: 'quack', reach: 2.6 });
     add('cannon', 'c_cannon', 24, 13, 1.7, 2.4, { name: 'Dělo na lidi', text: 'zdarma, bez pojištění', verb: 'vlézt dovnitř', act: 'cannon' }); add('tramp', 'c_tramp', -24, 13, .01, 0, { name: 'Trampolína', text: 'prostě na ni skoč' }); add('wheel', 'c_wheelbase', -15, 24, 1.1, 4, { name: 'Kolo štěstí', text: 'jednou za pět minut zdarma', verb: 'zatočit', act: 'spin' });
+    add('gift', 'b_gift', -7, 29.5, .9, 1.2, { name: 'Denní dárek', text: 'každý den jeden', verb: 'rozbalit', act: 'gift' });
     add('juke', 'c_juke', 15, 24, .9, 2.4, { name: 'Hrací skříň', text: 'čtyři písničky', verb: 'přepnout písničku', act: 'music' }); add('robot', 'c_robot', 19, 19.5, .7, 2, { name: 'Robot Parketa', text: 'tančí od otevření města', verb: 'zatancovat si', act: 'dance' });
     for (let i = 0; i < 12; i++) { const [x, z] = ring(i / 12 * TAU + .13, 36); if (Math.hypot(x, z + 34) > 11 && Math.hypot(x, z - 33) > 7) add('post', 'b_post', x, z, .2, 3.4, { light: 1 }); } for (let i = 0; i < 8; i++) { const [x, z] = ring(i / 8 * TAU + .39, 11); add('bench', 'b_bench', x, z, .75, .5); const [tx, tz] = ring(i / 8 * TAU + .39, 14); add('tree', 'b_tree', tx, tz, .7, .9, { s: 1.6 }); }
     for (const s of [-1, 1]) { add('flag', 'b_flag', s * 5.2, 31, .1, 3.5, { s: 1.5, tint: W }); add('duckling', 'b_duck', s * 9, -28.5, .5, 1, { s: .6, tint: W }); } add('ship', 'b_rocket', -62, -22, 3.2, 20, { s: 6, tint: W }); add('statue', 'b_statue', 58, -26, 4, 7, { s: 4, tint: FINISH.gold.t, m: 14 });
@@ -42,17 +43,19 @@ const Town = {
   /** S čím nebo s kým jde zrovna něco dělat. */
   near(p) { const d = Player.dir(p), l = Math.hypot(d[0], d[2]) || 1; let best = null, top = 0; for (const t of [...this.things, ...this.folk]) { if (!t.name || (!t.verb && t.model)) continue; const x = t.x - p.x, z = t.z - p.z, q = Math.hypot(x, z), far = (t.r || .4) + (t.reach || 2.8), see = (x * d[0] + z * d[2]) / (q * l || 1); if (q > far || see < .45) continue; const k = see + 1 - q / far; if (k > top) { top = k; best = t; } } return best; },
   use(t) {
-    if (!t) return; if (t.trader) return this.talk(t.trader); if (t.act) return this[t.act](); t.wait = 4; const p = Game.player; t.yaw = Math.atan2(t.x - p.x, t.z - p.z); Market.count('talk'); this.speak(t.name, pick(CHAT));
+    if (!t) return; if (t.id?.startsWith('wr:')) return Wreck.open(t); if (t.trader) return this.talk(t.trader); if (t.act) return this[t.act](); t.wait = 4; const p = Game.player; t.yaw = Math.atan2(t.x - p.x, t.z - p.z); Market.count('talk'); this.speak(t.name, pick(CHAT));
   },
   speak(who, text) { UI.message(`${who}: „${text}“`, 'say'); Sound.play('talk'); },
   talk(t) { Market.count('talk'); if (t.isSeer) { const [low, high] = Market.tip(); return this.speak(t.name, pick([`Vidím… vidím… ${nameOf(low).toLowerCase()} je teď pod cenou. A ${nameOf(high).toLowerCase()} nad ní. To bude za úsměv.`, `V kouři se zjevuje ${nameOf(high).toLowerCase()}. Prodej, dokud kouř stojí. Kupuj ${nameOf(low).toLowerCase()}.`])); } this.speak(t.name, pick(t.lines)); sub.market = t.tab; if (t.kind) UI.goods = t.kind; UI.open('market'); },
   warp() { UI.open('warp'); },
   wish() { const p = Game.player; if (p.credits < 1) return UI.message('Nemáš ani kredit. I přání má svou cenu.', 'bad'); p.credits--; Market.count('wish'); Sound.play('coin'); Parts.burst([p.x * .8, DECK + 1.6, p.z * .8], 20, [.5, .8, 1], 3); if (chance(.06)) { Home.data.dust += 3; UI.message('Kachna mrkla. Na dně se zalesklo: 3 hvězdného prachu.', 'good'); } else UI.message(pick(WISHES)); },
+  /** Dárek jednou za skutečný den, pár dní po sobě roste. */
+  gift() { const d = Market.data, day = Math.floor(Date.now() / 864e5); if (d.day === day) return UI.message('Dnešní dárek už máš. Zítra tu bude nový.'); d.row = d.day === day - 1 ? Math.min(7, (d.row || 1) + 1) : 1; d.day = day; Game.earn(300 * d.row); Home.data.dust += 2 + d.row; Market.count('gift'); Parts.burst([-9, DECK + 1.5, 29], 60, [1, .8, .3], 6); Sound.play('quest'); UI.message(`Denní dárek, ${d.row}. den po sobě: ${300 * d.row} kr a ${2 + d.row} prachu.`, 'good'); },
   quack() { Market.count('quack'); this.squash = Game.time; Sound.play('quack'); },
   cannon() { const p = Game.player, t = this.things.find(q => q.id === 'cannon'); Market.count('cannon'); Object.assign(p, { x: t.x * .86, z: t.z * .86, y: DECK + 2.8, vx: -t.x * .8, vz: -t.z * .8, vy: 36, ground: false }); Parts.burst([p.x, p.y, p.z], 60, [1, .7, .35], 9); Gfx.flash = .25; Sound.play('boom'); },
   music() { Market.count('song'); this.song = this.song >= SONGS.length - 1 ? -1 : this.song + 1; this.beat = 0; this.note = 0; UI.message(this.song < 0 ? 'Hrací skříň ztichla. Robot tancuje dál.' : `Hraje: ${SONGS[this.song][0]}`); },
   dance() { Market.count('dance'); this.party = Game.time + 6; if (this.song < 0) this.music(); Parts.burst([19, DECK + 2, 19.5], 40, pick([[1, .4, .7], [.4, .9, 1], [1, .9, .3]]), 5); this.speak('Robot Parketa', pick(['Krok. Sun. Krok. Zkrat.', 'Tvůj rytmus je o 4 procenta lepší než včera.', 'Tančím, tedy jsem v záruce.'])); },
-  spin() { const d = Market.data, left = d.spin + 300 - Game.time; if (this.wheel.v > 0) return; if (left > 0) return UI.message(`Kolo odpočívá ještě ${Math.ceil(left / 60)} min.`, 'bad'); d.spin = Game.time; this.wheel.v = rnd(9, 14); Market.count('spin'); Sound.play('open'); },
+  spin() { const d = Market.data, left = d.spin + 300 * (1 - Skill.get('fun')) - Game.time; if (this.wheel.v > 0) return; if (left > 0) return UI.message(`Kolo odpočívá ještě ${Math.ceil(left / 60)} min.`, 'bad'); d.spin = Game.time; this.wheel.v = rnd(9, 14); Market.count('spin'); Sound.play('open'); },
   step(p, dt) {
     const w = this.wheel; if (w.v > 0) { const a = w.a; w.a += w.v * dt; w.v -= dt * 2.6; if (Math.floor(a / TAU * 10) !== Math.floor(w.a / TAU * 10)) Sound.play('click'); if (w.v <= 0) { w.v = 0; const [name, give] = PRIZES[((Math.floor(w.a / TAU * 10) % 10) + 10) % 10]; give(); UI.message(`Kolo štěstí: ${name}.`, 'good'); Sound.play('quest'); } }
     for (const m of this.folk) {

@@ -29,6 +29,8 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `home.js` | Ostrov: stavba, naleziště, výroba, přenos mezi světy |
 | `pieces.js` | Obsah ostrova: díly, povrchy, vylepšení a jejich modely |
 | `skins.js` | Vzhledy výstroje a obrázky dílů do nabídek |
+| `baked.js`, `art/models.js`, `mod/` | Skutečné modely z Poly Haven a jejich textury, vyrábí je `tools/pack-models.js` |
+| `planets.js` | Pět dalších planet, výstroj, dovednosti, počasí, vraky, mazlíčci |
 | `market.js` | Ceny, příkazy, aukce, zakázky |
 | `goals.js` | Cíle, skládají se samy z obsahu hry |
 | `town.js` | Obchodní město, obchodníci, atrakce |
@@ -38,7 +40,9 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 ## Jak přidat obsah
 
 - **Stavební díl:** řádek v `PIECES` a model `b_<klíč>` v `pieces.js`. Nabídka, obrázek i deset cílů vzniknou samy.
-- **Povrch:** řádek ve `FINISHES`. Čísla materiálů: 6 kůra, 7 balvan, 8 beton, 9 kov, 10 látka a srst, 11 list, 12 prkna, 13 lak, 14 zlato.
+- **Povrch:** řádek ve `FINISHES`. Čísla materiálů: 6 kůra, 7 balvan, 8 beton, 9 kov, 10 látka a srst, 11 list, 12 prkna, 13 lak, 14 zlato, 15 model s vlastní texturou.
+- **Planeta:** řádek `planet(...)` v `planets.js`. Tvar počítá stejné jádro, takže se v Rustu nic nemění.
+- **Skutečný model dílu:** viz `ASSETS.md`.
 - **Recept nebo předmět:** `RECIPE` a `ITEMS` v `data.js`. Cena na trhu se spočítá ze surovin.
 - **Obchodník nebo atrakce:** `TRADERS` nebo `Town.init()` a metoda se jménem v `act`.
 
@@ -59,6 +63,7 @@ Potřebují jen Microsoft Edge ve Windows. Každý běží do minuty a končí �
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test.js -Pre 'window.PART=1;'
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test.js -Pre 'window.PART=2;'
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-town.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-planets.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-warp.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
 ```
@@ -75,8 +80,7 @@ kovarna-rust\web.ps1
 
 ## Co zbývá
 
-1. Herní server: společné Obchodní město, zvaní na ostrov, skupiny a práva. Dnes ve městě obchodují jen postavy řízené hrou.
-2. Převést do Rustu pohyb, ostrov, zvířata a nakonec grafiku.
-3. Dovednosti, další planety a suroviny z 2D verze.
-4. Opravdové modely postav, zvířat a rostlin místo skládaných, viz `ASSETS.md`.
-5. Plynulost na skutečné grafické kartě nikdo neměřil, testy kreslí procesor.
+1. Převést do Rustu pohyb, ostrov, zvířata a nakonec grafiku. Dnes Rust počítá krajinu, kopání, rostliny a nárazy do země.
+2. Skutečné modely postav, zvířat a stromů s pohybem. Chybí načítání kostry, dnes jsou skládané v kódu.
+3. Plynulost na skutečné grafické kartě nikdo neměřil, testy kreslí procesor.
+4. Hra pro více hráčů. Autor ji teď **nechce řešit**, nezačínej s ní bez domluvy. Obchod ve městě zatím obstarávají postavy řízené hrou.

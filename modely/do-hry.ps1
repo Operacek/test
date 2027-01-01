@@ -5,7 +5,7 @@ $app = & $read 'app'; $a = $app.IndexOf('// Pleti od nejsvětlejší'); $b = $ap
 $core = $app.Substring($a, $c - $a)
 # tick() prohlížeče ve hře není potřeba, nahrazuje ho play() z hra.js
 $t0 = $core.IndexOf('function tick(dt) {'); $t1 = $core.IndexOf('const dq = (b, out'); $core = $core.Substring(0, $t0) + $core.Substring($t1)
-$lib = ('bvh', 'postava', 'pohyby', 'vlasy', 'zbrane', 'fyzika', 'kresli', 'vybava' | ForEach-Object { & $read $_ }) -join "`n"
+$lib = ('bvh', 'postava', 'pohyby', 'vlasy', 'zbrane', 'fyzika', 'kresli', 'vybava', 'jizda' | ForEach-Object { & $read $_ }) -join "`n"
 $out = @"
 'use strict';
 // Vygenerováno skriptem modely/do-hry.ps1, neupravuj ručně. Zdroj je v modely/js.
@@ -20,7 +20,7 @@ $(& $read 'hra')
 gl = gl0; d = data; tex = tex0; setup();
 return { S, play, dress, ready, shadowPass, scenePass, glowPass, get tall() { return p.tall; }, get names() { return p; }, get sukne() { return zakryto ? odev.suk.x : null; }, get odev() { return odev; } };
 };
-return { create, Sit, init: (gl, glsl) => { Vybava.init(gl); K.init(gl, glsl); }, Vybava, ZAMERENI, texture: i => K.texture(i), M4, SKINS: null, STYLES: Vlasy.STYLES, ZBRANE };
+return { create, Sit, Kresli: K, Q, v3, init: (gl, glsl) => { Vybava.init(gl); K.init(gl, glsl); }, Vybava, ZAMERENI, texture: i => K.texture(i), M4, SKINS: null, STYLES: Vlasy.STYLES, ZBRANE };
 })();
 "@
 $out = $out.Replace("SKINS: null", "get SKINS() { return VZHLED.SKINS; }, get HEADS() { return VZHLED.HEADS; }, get HAIRC() { return VZHLED.HAIRC; }, get IRISC() { return VZHLED.IRISC; }")

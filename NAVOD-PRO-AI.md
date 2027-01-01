@@ -111,11 +111,25 @@ Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k mo
 
 Autor chce akční pohyb jako v Guild Wars 2. Chování je na třech místech:
 
-- `kovarna-3d/js/sim.js`: rychlost (běh 7,6 m/s, Shift 10,8 m/s), rozběh a trysky. Platí jen s kamerou za zády, na ostrově z pohledu očí zůstává chůze.
+- `kovarna-3d/js/mounty.js`, objekt `Beh`: rychlost pěšky. Běh 5,2 m/s, po třech vteřinách rovně 5,9 m/s („tempo“), Shift 7,6 m/s na sedm vteřin výdrže. Autor chce pěšky pomalejší pohyb, rychlost mají dávat mounti. `sim.js` řeší rozběh, nárazy a trysky.
 - `kovarna-3d/js/rpg.js`: úskok `dodge()`, výpad k nepříteli `lunge()`, zpoždění čísel zranění do chvíle zásahu a dojezd kamery ve `view()`.
 - `modely/js/hra.js`: samotná animace. `SEG` jsou úseky úderů s okamžikem zásahu, `whip()` jejich zrychlení, `ROLL` kotoul, `BACK` odskok vzad, `tilt()` náklon a `stride()` délka kroku. Po úpravě pusť `do-hry.ps1`.
 
 Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tělo v jednom snímku škubne. Hlídá to `plynulost-hry.js`.
+
+## Mounti
+
+Kůň (pozemní, má ho každý od začátku) a Hvězdná sova (létající, 25 000 zlata od úrovně 20). V nasedne a sesedne, N otevře Jízdárnu.
+
+- **Modely:** `modely/blender/mounty/kun.py` a `sova.py` vyrobí `kovarna-3d/art/mounty/*.gz`, každý asi za 20 vteřin. Proporce vycházejí ze skutečných zvířat (kostra a boční fotky teplokrevníka, výr velký v letu i na zemi, prohlížené na Wikimedia Commons). Při dalším zvířeti si nejdřív najdi předlohu a změř ji:
+  `blender -b --factory-startup --python modely\blender\mounty\kun.py -- <celá cesta ke složce modely>`. Tělo je součet hladkých tvarů v mřížce vzdáleností (`zaklad.py`), sedlo vzniká odsazením od hřbetu, takže vždycky sedí. Sova má přes čtyři tisíce samostatných per, každé patří k jednomu místu na těle nebo ke dvěma ze šesti vějířových kostí křídla.
+- **Barvy nejsou v textuře.** Body nesou jen masky (tmavé konce, odznaky, světlé břicho, záře) a barvu skládá shader podle `VZHLEDY` v `zvirata.js`.
+- **Srst** jsou vrstvy chlupů nad kůží (`srst` v `zvirata.js`, počet `Zvirata.nast.vrstev`), z dálky se vypnou. **Hříva, ohon a střapce** jsou tisíce vlasů na 79 vodicích pramenech. Prameny vyváží `kun.py` (`ZINE`), vlasy vznikají při načtení (`ziniSit`) a fyziku počítá třída `Zine`. Po napnutí pramene se musí opravit i rychlost, jinak se ohon sám kroutí.
+- **Peří** má obrys v síti, ne v průhlednosti. Materiál 7 jsou krycí pera, 10 letky s pruhy, rub letek vybarví shader světle.
+- **Pohyby jsou počítané, ne nahrané:** `kun.js` má čtyři chody s dobou dopadu každé nohy a klouby dopočítá ke kopytu, takže kopyta nekloužou. `sova.js` skládá mávání, střemhlavý let, brzdu, chůzi a složená křídla.
+- **Jezdec:** zvíře předá míry metodou `jezdec()`, postoj, nasedání, otěže a třmeny počítá `modely/js/jizda.js` (po úpravě pusť `do-hry.ps1`). Postava se kreslí v soustavě sedla. Sukně a róby odtlačují válce `telo`, jinak by látka prošla zvířetem.
+- **Let** je v `Mounty.letKrok`: pohled řídí směr, výška a rychlost se přelévají, máchnutí stojí „vítr“. Názvy, čísla, vybrání z pádu i pírka jsou naše vlastní. Nepřebírej jména, ikony ani přesné hodnoty z jiných her.
+- **Prohlížení:** `http://localhost:8130/tools/nahled-mountu.html` ukáže obě zvířata, zbarvení a všechny pohyby i s jezdcem.
 
 ## Zbroje a zbraně sedmi zaměření
 
@@ -174,10 +188,11 @@ Každé zaměření má 20 setů a každý set osm samostatných kusů: helma, n
 
 Tabulky navrhlo Perplexity, do hry je zapojuje `items/bridge.js`:
 
-- Všechno leží v jednom batohu `Game.player.inv`. Zbraň nebo zbroj se z něj tlačítkem přidá do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
+- Všechno leží v jednom batohu `Game.player.inv`. Zbraně a zbroj jdou rovnou do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
 - Kořist padá z nepřátel (`Veci.korist`). Nejde koupit, jinak by se na výrobě dalo vydělávat bez hraní.
 - Suroviny `m_*` se dělají v dílně z věcí, které ve hře už byly: z rudy drť, z ní ingot a slitina.
 - Výroba jde jen v dílně na ostrově, obchod jen ve městě. Platí se zlatem. Zdarma rozdává předměty jen zkušební režim (F2).
 - Lektvary síly, rychlosti a odolnosti počítá Rust (`rpg_drink`).
 - Bydlení, dekorace, sedla a mazlíčci jsou zatím jen do sbírky. Čekají na stavění domů.
-- `js/data.js` hra nenačítá. Je tu jako vzor pro `tools/test-data.js`, dokud autor nepotvrdí, že je všechno v pořádku. Potom smaž obojí.
+- Vaky (`items/db/bags.js`) zvětšují místo na výbavu: základ 60, nejvýš čtyři vaky v `Home.data.vaky`. Rust se to dozví přes `rpg_room`.
+- Zbraň a štít se na postavě kreslí, jen když jsou nasazené (`Podoba.zbrane()`).

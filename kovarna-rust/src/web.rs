@@ -151,7 +151,21 @@ pub extern "C" fn rpg_learn(xp: f64) { rpg((), |g| g.learn(xp)) }
 pub extern "C" fn rpg_gain(slot: u32, rarity: u32, level: u32, seed: u32) -> u32 { rpg(0, |g| u32::from(g.gain(Item { slot: slot as u8, rarity: rarity as u8, plus: 0, level: level as u16, seed: seed as u16, source: 0 }))) }
 /// Přidá do batohu kus z databáze předmětů, bez hlášení o kořisti. 0 = batoh je plný nebo hrdina není.
 #[no_mangle]
-pub extern "C" fn rpg_add(slot: u32, rarity: u32, level: u32, seed: u32, source: u32) -> u32 { rpg(0, |g| if g.bag.len() >= crate::rpg::BAG || slot as usize >= SLOTS { 0 } else { g.bag.push(Item { slot: slot as u8, rarity: rarity.min(5) as u8, plus: 0, level: level.clamp(1, 120) as u16, seed: seed as u16, source: source as u16 }); 1 }) }
+pub extern "C" fn rpg_add(slot: u32, rarity: u32, level: u32, seed: u32, source: u32, plus: u32) -> u32 { rpg(0, |g| if g.bag.len() >= g.room || slot as usize >= SLOTS { 0 } else { g.bag.push(Item { slot: slot as u8, rarity: rarity.min(5) as u8, plus: plus.min(9) as u8, level: level.clamp(1, 120) as u16, seed: seed as u16, source: source as u16 }); 1 }) }
+/// Kolik kusů se vejde do výbavy.
+#[no_mangle]
+pub extern "C" fn rpg_room(n: u32) { rpg((), |g| g.room = (n as usize).clamp(1, crate::rpg::BAG_TOP)) }
+/// Zkušební režim: nesmrtelnost a další, viz Rpg::cheat.
+#[no_mangle]
+pub extern "C" fn rpg_cheat(bits: u32) { rpg((), |g| g.cheat = bits) }
+#[no_mangle]
+pub extern "C" fn rpg_call(kind: u32, level: u32, rank: u32, x: f64, y: f64, z: f64) -> u32 { rpg(0, |g| u32::from(g.call(kind, level, rank, [x, y, z]))) }
+#[no_mangle]
+pub extern "C" fn rpg_kill(id: u32) -> u32 { rpg(0, |g| u32::from(g.kill(id))) }
+#[no_mangle]
+pub extern "C" fn rpg_clear() { rpg((), Rpg::clear) }
+#[no_mangle]
+pub extern "C" fn rpg_level(n: u32) { rpg((), |g| g.set_level(n)) }
 /// Lektvar: 0 síla, 1 rychlost, 2 odolnost, 3 energie.
 #[no_mangle]
 pub extern "C" fn rpg_drink(kind: u32, power: f64, seconds: f64) { rpg((), |g| g.drink(kind as usize, power, seconds)) }

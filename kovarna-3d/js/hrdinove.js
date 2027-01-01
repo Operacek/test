@@ -965,5 +965,5 @@ function dress(o) { const was = JSON.stringify([S.sex, S.head, S.hair, S.beard, 
 gl = gl0; d = data; tex = tex0; setup();
 return { S, play, dress, ready, shadowPass, scenePass, glowPass, get tall() { return p.tall; }, get names() { return p; }, get sukne() { return zakryto ? odev.suk.x : null; }, get odev() { return odev; } };
 };
-return { create, Sit, init: (gl, glsl) => { Vybava.init(gl); K.init(gl, glsl); }, Vybava, ZAMERENI, texture: i => K.texture(i), M4, get SKINS() { return VZHLED.SKINS; }, get HEADS() { return VZHLED.HEADS; }, get HAIRC() { return VZHLED.HAIRC; }, get IRISC() { return VZHLED.IRISC; }, STYLES: Vlasy.STYLES, ZBRANE };
+return { create, Sit, Kresli: K, Q, v3, init: (gl, glsl) => { Vybava.init(gl); K.init(gl, glsl); }, Vybava, ZAMERENI, texture: i => K.texture(i), M4, get SKINS() { return VZHLED.SKINS; }, get HEADS() { return VZHLED.HEADS; }, get HAIRC() { return VZHLED.HAIRC; }, get IRISC() { return VZHLED.IRISC; }, STYLES: Vlasy.STYLES, ZBRANE };
 })();

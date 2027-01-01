@@ -26,7 +26,7 @@ Pak otevři http://localhost:8130. Dvojklik na `index.html` nestačí. Vzhled hr
 - Mluv česky, krátce a bez technických slov. Často diktuje hlasem, takže některá slova přijdou zkomolená.
 - **Každý nový model nebo animaci pošli nejdřív k prohlédnutí** jako otočný náhled. Do hry až po schválení.
 - Nedívej se mu na obrazovku. Co vidí, poznáš jen z fotek, které sám pošle.
-- Jeho notebook padal do modré obrazovky, proto testy a náhledy kresli **jen procesorem** (`page.ps1` bez `-Gpu`).
+- Jeho notebook padal do modré obrazovky. Autor dovolil používat RTX 5060 (`page.ps1 -Gpu -Flags '--force_high_performance_gpu'`), ale jen krátce, po jednom běhu, a **nikdy, když zrovna hraje**. Jinak kresli procesorem, tedy bez `-Gpu`.
 - Aplikaci pro Windows nesestavuj, dokud si o ni neřekne. Hru pro více hráčů teď nechce řešit.
 - Dýky ve hře nebudou. Postavy jsou vždy oblečené, nesexualizují se a nenapodobují skutečné osoby.
 
@@ -94,6 +94,8 @@ Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k mo
 | `ovladani.js` | Všechna tlačítka a 126 kombinací postav, zbraní a pohybů |
 | `foto.js` | Obrázky z libovolného pohybu, času a úhlu. Zadání je v `window.FOTO`, příklad je v souboru |
 | `foto-hra.js` | Totéž přímo ze hry, pouští se nad `kovarna-3d` |
+| `foto-pohyb.js` | Pohyb ve hře snímek po snímku z boku: běh, úskoky, údery, skok |
+| `plynulost-hry.js` | Změří ve hře, jestli tělo mezi dvěma snímky neposkočí |
 
 ## Co není hotové
 
@@ -104,3 +106,13 @@ Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k mo
 5. Potom podle plánu ve `STYL.md`: další lidé, děti jako obyvatelé světa, zvířata, zombie, příšery, bossové a prostředí.
 6. Převod zbytku hry do Rustu. V Rustu je krajina, nárazy a pravidla RPG, vykreslování a nabídky jsou v JavaScriptu.
 7. Autor zvažoval Unreal Engine 5, zatím se nerozhodl.
+
+## Pohyb ve hře
+
+Autor chce akční pohyb jako v Guild Wars 2. Chování je na třech místech:
+
+- `kovarna-3d/js/sim.js`: rychlost (běh 7,6 m/s, Shift 10,8 m/s), rozběh a trysky. Platí jen s kamerou za zády, na ostrově z pohledu očí zůstává chůze.
+- `kovarna-3d/js/rpg.js`: úskok `dodge()`, výpad k nepříteli `lunge()`, zpoždění čísel zranění do chvíle zásahu a dojezd kamery ve `view()`.
+- `modely/js/hra.js`: samotná animace. `SEG` jsou úseky úderů s okamžikem zásahu, `whip()` jejich zrychlení, `ROLL` kotoul, `BACK` odskok vzad, `tilt()` náklon a `stride()` délka kroku. Po úpravě pusť `do-hry.ps1`.
+
+Každé přepnutí pohybu musí mít přechod (`snapCut` nebo `fade`), jinak tělo v jednom snímku škubne. Hlídá to `plynulost-hry.js`.

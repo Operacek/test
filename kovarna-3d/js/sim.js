@@ -29,14 +29,14 @@ const Solid = {
 };
 
 const Player = {
-  /** @param k {f, b, l, r, jump, run, down} */
+  /** S kamerou za zády běží hrdina rovnou, Shift je sprint. Na ostrově pohledem z očí zůstává klidná chůze. @param k {f, b, l, r, jump, run, down} */
   step(p, w, dt, k) {
-    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, speed = (wet ? 3.6 : k.run && f > 0 ? 9.6 : 5.4) * (1 + up('legs') * .04 + Skill.get('go')) * (p.ride && !wet && !isCave ? 2 + up('hover') * .45 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
-    const wx = (-sy * f + cy * s) / l * speed, wz = (-cy * f - sy * s) / l * speed, grip = p.ground ? 46 : wet ? 12 : 15;
+    const wet = p.y + .9 < w.p.sea && w.height(p.x, p.z) < w.p.sea + .3, isCave = w.isDug(p.x, p.z, 1.6), f = (k.f ? 1 : 0) - (k.b ? 1 : 0), s = (k.r ? 1 : 0) - (k.l ? 1 : 0), l = Math.hypot(f, s) || 1, isHero = Hero.isOn && Hero.cam > .7, speed = (isHero ? wet ? 4.8 : k.run ? 10.8 : 7.6 : wet ? 3.6 : k.run && f > 0 ? 9.6 : 5.4) * (1 + up('legs') * .04 + Skill.get('go')) * (p.ride && !wet && !isCave ? 2 + up('hover') * .45 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const wx = (-sy * f + cy * s) / l * speed, wz = (-cy * f - sy * s) / l * speed, grip = p.ground ? isHero ? 62 : 46 : wet ? isHero ? 18 : 12 : isHero ? 24 : 15;
     p.vx = approach(p.vx, wx, grip * dt); p.vz = approach(p.vz, wz, grip * dt);
     if (k.jump && !p.held && p.ground) { p.vy = 6.4 * Math.sqrt(w.p.g); p.ground = false; Sound.play('jump'); Game.made.jump = (Game.made.jump || 0) + 1; }
     // trysky jednou chytí a hoří, dokud hráč drží mezerník a má palivo. Tah se k rychlosti stoupání blíží plynule.
-    if (!k.jump || p.ground || p.jet <= 0) p.isJet = false; else if (!p.held || p.vy < 3.4) p.isJet = true;
+    if (!k.jump || p.ground || p.jet <= 0) p.isJet = false; else if (!p.held && !(isHero && p.vy > 3.4) || p.vy < 3.4) p.isJet = true;
     p.held = k.jump; p.thrust = approach(p.thrust || 0, p.isJet ? 1 : 0, dt * 7);
     if (p.isJet) { p.vy += (15.5 * w.p.g + clamp((7.5 - p.vy) * 4, -12, 20)) * p.thrust * dt; p.jet = Math.max(0, p.jet - dt / (2.6 * [1, 1, 1.5, 2.5][gear('jet')] * (1 + up('jet') * .2 + Skins.perk('jet') / 100))); Game.made.jet = (Game.made.jet || 0) + dt; }
     p.vy -= (wet ? 3 : 15.5 * w.p.g) * dt; if (wet) { p.vy *= 1 - 2.2 * dt; if (k.jump) p.vy += 14 * dt; if (k.down) p.vy -= 12 * dt; }

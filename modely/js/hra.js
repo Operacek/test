@@ -1,37 +1,86 @@
 // Postava ve hře. Tenhle kus se při sestavení vloží do stejného uzávěru jako části z app.js (viz do-hry.ps1),
 // takže vidí stejné proměnné: S vzhled, p kostra, Pohyby, leap(), sample(), gear(), phys a další.
-// Úseky úderů: [začátek, konec] v kombinaci dané zbraně a jak dlouho má úder ve hře trvat.
-const SEG = { mec: [[[.16, 1.04], .74], [[.98, 1.5], .6], [[1.5, 2.34], .78]], dlouhy: [[[.12, .96], .76], [[.92, 1.5], .62], [[1.34, 2.26], .8]], velky: [[[.3, 1.3], .9], [[1.45, 2.62], .95]], kladivo: [[[.35, 1.55], .95], [[2.0, 2.95], .9]], luk: [[[.75, 2.66], .95]], hul: [[[.15, .95], .74], [[1.05, 1.78], .74], [[1.9, 3.35], 1.0]] };
-const act = { on: false, t: 0, seg: 0, was: 0, at: 9 }; let key = '', keyT = 0, moving = 0, ph = 0, inHand = false, yawWas = null, turnV = 0;
+// Úseky úderů v kombinaci dané zbraně: [začátek, konec, okamžik zásahu]. Jak dlouho úder trvá, určuje hra (st.pace).
+const SEG = { mec: [[.16, 1.2, .64], [1.06, 1.62, 1.28], [1.5, 2.72, 1.94]], dlouhy: [[.12, 1.12, .54], [1.04, 1.6, 1.22], [1.4, 2.6, 1.87]], velky: [[.3, 1.5, .96], [1.5, 3.0, 2.17]], kladivo: [[.35, 1.95, 1.16], [1.95, 3.15, 2.61]], luk: [[.75, 2.66, 2.37]], hul: [[.15, .95, .64], [1.05, 1.78, 1.46], [1.9, 3.35, 2.98]] };
+/** Čas v záznamu úderu: nápřah se zrychluje až do zásahu, potom pohyb dojíždí. hit = v jaké části úderu přijde zásah. */
+const whip = ([a, b, h], x, hit) => x < hit ? a + (h - a) * (x / hit) ** 1.5 : h + (b - h) * (1 - (1 - (x - hit) / (1 - hit)) ** 1.15);
+const act = { on: false, t: 0, seg: 0, was: 0, at: 9, dur: .7 }; let key = '', keyT = 0, moving = 0, ph = 0, inHand = false, yawWas = null, turnV = 0, upWas = '', cut = null, cutT = 1, cutL = .1, cutAll = false, lastSide = 0, rollY = 0;
 const keepPose = () => ({ G: p.G.map(q => q), h: [...p.Q[0]] });
 const LEGS = /Hips|UpLeg|Leg|Foot|ToeBase/;
-/** Spočítá postoj a zbraně podle toho, co se ve hře děje. st: { v, act, time, air, vy, swim, dive, fight, down, yaw } */
+// Úskok: kotoul po směru pohybu a odskok vzad, při kterém hrdina nespustí oči z nepřítele. Čas 0 až 1 je celý úskok.
+const ROLL = Pohyby.clip([
+  [0, { rr: [0, .12], pel: [0, -.14, .04], pr: [0, .22, 0], ch: [0, .3, 0], hd: [0, .1], lf: [.1, .24, .05, 0, .1], rf: [-.1, -.3, -.1, .02, .5], g: [-.28, .95, .42], d: [-.3, .2, -.9], l: [.28, .95, .42], ld: [.2, .9, -.3], cr: [1], cl: [.5] }],
+  [.16, { rr: [0, .75], pel: [0, -.12, .05], pr: [0, .3, 0], ch: [0, .5, 0], hd: [0, .35], lf: [.1, -.05, 0, .05, .7], rf: [-.1, -.4, 0, .12, .9], g: [-.26, 1.2, .72], l: [.24, 1.24, .74] }],
+  [.34, { rr: [0, 2.15], pel: [0, -.36, 0], pr: [0, .4, 0], ch: [0, .95, 0], hd: [0, .75], lf: [.1, .12, 0, .16, .5], rf: [-.1, .0, 0, .14, .6], g: [-.3, .86, .44], l: [.24, .8, .5] }],
+  [.58, { rr: [0, 4.35], pel: [0, -.42, 0], pr: [0, .4, 0], ch: [0, .95, 0], hd: [0, .7], lf: [.1, .2, 0, .14, .2], rf: [-.1, .12, 0, .12, .3], g: [-.3, .74, .42], l: [.24, .7, .46] }],
+  [.76, { rr: [0, 5.72], pel: [0, -.42, .02], pr: [0, .4, 0], ch: [0, .7, 0], hd: [0, .2], lf: [.11, .3, .05, .02, 0], rf: [-.1, -.02, -.05, .06, .4], g: [-.34, .86, .4], l: [.3, .9, .46] }],
+  [1, { rr: [0, 6.283], pel: [0, -.12, .06], pr: [-.1, .16, 0], ch: [-.1, .2, 0], hd: [0, 0], lf: [.1, .36, .05, 0, 0], rf: [-.1, -.34, -.1, .04, .5], g: [-.3, 1.0, .36], l: [.3, 1.02, .34] }]], { air: true });
+const BACK = Pohyby.clip([
+  [0, { pel: [0, -.16, -.03], pr: [-.12, .2, 0], ch: [-.12, .24, 0], hd: [0, 0], lf: [.11, .2, .1, 0, 0], rf: [-.11, -.14, -.2, 0, .2], g: [-.32, .98, .4], d: [-.3, .6, .6], l: [.32, 1.0, .4], ld: [0, 1, .2], cr: [1], cl: [.5] }],
+  [.16, { root: [0, .05, 0], pel: [0, -.03, -.07], pr: [-.15, -.14, 0], ch: [-.18, -.1, 0], lf: [.11, .42, .1, .0, .45], rf: [-.11, .2, -.1, .0, .5], g: [-.44, 1.16, .5], l: [.46, 1.2, .48] }],
+  [.42, { root: [0, .42, 0], pel: [0, -.06, -.02], pr: [-.18, .12, 0], ch: [-.2, .26, 0], lf: [.13, .34, .1, .3, .25], rf: [-.13, .04, -.1, .24, .4], g: [-.52, 1.2, .32], l: [.54, 1.24, .34] }],
+  [.66, { root: [0, .07, 0], pel: [0, -.14, .0], pr: [-.25, .16, 0], ch: [-.25, .24, 0], lf: [.13, .34, .15, .06, -.1], rf: [-.14, -.36, -.4, .02, .35], g: [-.44, 1.06, .4], l: [.46, 1.1, .42] }],
+  [.84, { root: [0, 0, 0], pel: [0, -.29, -.04], pr: [-.3, .3, 0], ch: [-.3, .4, 0], lf: [.14, .36, .2, 0, 0], rf: [-.16, -.42, -.6, 0, .2], g: [-.38, .86, .42], l: [.38, .8, .44] }],
+  [1, { pel: [0, -.13, 0], pr: [-.25, .08, 0], ch: [-.3, .12, 0], lf: [.12, .22, .12, 0, 0], rf: [-.14, -.24, -.6, 0, 0], g: [-.3, 1.05, .38], l: [.32, 1.04, .3] }]], { air: true });
+/** Nejnižší místo těla: při kotoulu se podle něj postava přisadí k zemi, ať je zrovna na zádech, nebo na nohou. */
+const SOFT = { Head: .11, Neck: .08, Spine2: .13, Spine1: .13, Hips: .13, LeftLeg: .06, RightLeg: .06, LeftArm: .07, RightArm: .07, LeftForeArm: .05, RightForeArm: .05, LeftHand: .04, RightHand: .04 };
+const lowest = () => { let m = 9; for (const n in SOFT) m = Math.min(m, p.Q[p.at[n]][1] - SOFT[n]); for (const n of ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase']) m = Math.min(m, p.Q[p.at[n]][1] - p.J[p.at[n]][1]); return m; };
+const raise = y => { for (const q of p.Q) q[1] += y; };
+/** Nakloní celé tělo kolem země: dopředu podle zrychlení, do strany podle zatáčky. Chodidla zůstanou, kde byla. */
+const tilt = (a, r) => { if (Math.abs(a) + Math.abs(r) < .004) return; const feet = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map(n => p.at[n]), y = () => Math.min(...feet.map(i => p.Q[i][1] - p.J[i][1])), y0 = y(), q = Q.mul(Q.axis(1, 0, 0, a), Q.axis(0, 0, 1, -r)); p.G = p.G.map(g => Q.mul(q, g)); p.Q[0] = Q.rot(q, p.Q[0]); p.place(); raise(y0 - y()); };
+const upper = (q, skip = /Spine$/) => { p.names.forEach((n, i) => { if (!LEGS.test(n) && !skip.test(n)) p.G[i] = Q.mul(q, p.G[i]); }); p.place(); };
+/** Běh s delším krokem: výkyv stehen, holení a paží se zvětší m-krát. Výška těla se pro každé m spočítá jednou. */
+const SWING = [['LeftUpLeg', 1], ['LeftLeg', 1], ['LeftFoot', .6], ['RightUpLeg', 1], ['RightLeg', 1], ['RightFoot', .6], ['LeftArm', 1.2], ['LeftForeArm', 1.1], ['RightArm', 1.2], ['RightForeArm', 1.1]];
+const widen = (s, m) => { const K = d.keys, X = Q.rot(s.G[K.indexOf('Hips')], [1, 0, 0]); for (const [n, w] of SWING) { const k = K.indexOf(n), g = s.G[k], a = 2 * Math.atan2(g[0] * X[0] + g[1] * X[1] + g[2] * X[2], g[3]), b = Math.atan2(Math.sin(a), Math.cos(a)); s.G[k] = Q.norm(Q.mul(Q.axis(...X, b * (m - 1) * w), g)); } return s; };
+function stride(t, m) {
+  m = Math.round(m * 20) / 20; const c = p.clips.beh, k = 'beh' + m; const top = p.ground[k] ??= (() => { let y = -9; for (let f = 0; f < c.n - 1; f++) { const s = widen(p.sample('beh', f / 30), m); s.lift = null; p.solve(s, [0, 0]); y = Math.max(y, -p.low); } return y; })();
+  const s = widen(p.sample('beh', t), m); s.lift = top; return s;
+}
+/**
+ * Spočítá postoj a zbraně podle toho, co se ve hře děje.
+ * st: v rychlost, side úhel pohybu proti pohledu, act, time, pace délka úderu, air, vy, swim, dive, fight, down, yaw,
+ *     dodge null nebo { t: 0 až 1, back }, lean [dopředu, do strany], land síla dopadu 0 až 1
+ */
 function play(st, dt) {
-  clock += dt; const w = ZBRANE[S.weapon], clip = w.clip, C = clip ? Pohyby.C[clip] : null, segs = SEG[clip] || [[[0, .75], .75]];
-  const swing = st.act >= 4 && st.act <= 6; if (swing && (act.was !== st.act || st.time < act.at - .03)) { act.seg = st.act === 6 && segs.length > 2 && st.big ? 2 : act.on || act.idle < 1.6 ? (act.seg + 1) % segs.length : 0; act.on = true; act.t = 0; act.idle = 0; eff.trail = []; eff.fired = false; eff.cast = 0; } act.was = swing ? st.act : 0; act.at = st.time; act.idle = (act.idle ?? 9) + dt;
-  const [[a, b], dur] = segs[act.seg % segs.length]; if (act.on) { act.t += dt; if (act.t >= dur) act.on = false; }
-  const now = st.down ? 'smrt' : st.swim ? 'plave' : st.dive ? 'sipka' : st.air ? st.v > 2.6 ? 'let' : 'skok' : st.v > 2.7 ? 'beh' : st.v > .45 ? 'chuze' : 'stoj';
-  if (now !== key) { if (key && p.G) { snap = keepPose(); fade = 0; } keyT = 0; key = now; mem = null; } keyT += dt; const ready = (st.fight || act.on) && !['smrt', 'plave', 'sipka'].includes(now); moving += ((now === 'beh' || now === 'chuze' || st.air ? 1 : 0) - moving) * Math.min(1, dt * 10);
+  clock += dt; const w = ZBRANE[S.weapon], clip = w.clip, C = clip ? Pohyby.C[clip] : null, segs = SEG[clip] || [[0, .75, .3]], hit = w.bow ? .55 : .34;
+  const swing = st.act >= 4 && st.act <= 6 && !st.dodge, snapCut = (len, all = false) => { if (p.G) { cut = keepPose(); cutAll = all || cutAll && cutT < 1; cutL = cutAll ? Math.max(len, .16) : len; cutT = 0; } };
+  if (swing && (act.was !== st.act || st.time < act.at - .03)) { act.seg = st.act === 6 && segs.length > 2 && st.big ? 2 : act.on || act.idle < 1.2 ? (act.seg + 1) % segs.length : 0; act.on = true; act.t = 0; act.idle = 0; act.dur = Math.max(.42, (st.pace || .7) * 1.06); eff.trail = []; eff.fired = false; eff.cast = 0; snapCut(.09); } act.was = swing ? st.act : 0; act.at = st.time; act.idle = (act.idle ?? 9) + dt;
+  const seg = segs[act.seg % segs.length]; if (act.on) { act.t += dt; if (act.t >= act.dur || st.dodge) { act.on = false; snapCut(.2); } }
+  const now = st.down ? 'smrt' : st.dodge ? 'uskok' : st.swim ? 'plave' : st.dive ? 'sipka' : st.air ? st.v > 2.6 ? 'let' : 'skok' : st.v > 2.7 ? 'beh' : st.v > .45 ? 'chuze' : 'stoj';
+  if (now !== key) { if (key && p.G) { snap = keepPose(); fade = 0; } keyT = 0; key = now; mem = null; } keyT += dt;
+  const ready = (st.fight || act.on) && !['smrt', 'plave', 'sipka', 'uskok'].includes(now), isLoose = now === 'beh' && !act.on && act.idle > .75 && (S.weapon === 'mec' || w.carry), guard = ready && !isLoose; moving += ((now === 'beh' || now === 'chuze' || st.air ? 1 : 0) - moving) * Math.min(1, dt * 14);
+  // v boji se dá běžet do stran a couvat: trup míří na nepřítele, nohy jdou po směru pohybu
+  let side = act.on && (now === 'beh' || now === 'chuze' || now === 'let') ? st.side || 0 : 0; const isBack = Math.abs(side) > (lastSide ? 1.75 : 2.0); if (isBack) side -= Math.sign(side) * Math.PI; if (isBack !== !!lastSide) snapCut(.16, true); lastSide = isBack ? 1 : 0; // přechod do couvání: nohy se přetočí plynule
   // nohy a celé tělo podle pohybu
-  const empty = { ...armOpt(ZBRANE.nic, null, true), air: false, mem: (memL ||= {}), dt };
+  const empty = { ...armOpt(ZBRANE.nic, null, true), air: false, mem: (memL ||= {}), dt }, dip = st.land || 0;
   if (now === 'smrt') Pohyby.apply(p, Pohyby.at(Pohyby.C.smrt, Math.min(1.1, keyT)), { ...empty, air: true });
+  else if (now === 'uskok') { const u = st.dodge.t, held = w.mesh && inHand; Pohyby.apply(p, Pohyby.at(st.dodge.back ? BACK : ROLL, u), { guard: false, two: 0, left: held && !!w.bow, both: false, bow: !!w.bow, right: held && !w.bow ? undefined : false, len: null, air: true, mem: (memL ||= {}), dt }); const y = lowest(); if (!st.dodge.back) { rollY = keyT <= dt ? -y : rollY + (-y - rollY) * (1 - Math.exp(-dt * 17)); raise(rollY + .1 * Math.sin(Math.PI * Math.min(1, u / .3))); } else if (y < 0) raise(-y); }
   else if (now === 'sipka') { const s = Pohyby.at(Pohyby.C.sipka, Math.max(1.45, Math.min(2.1, 1.75 - st.vy * .035))); s.root = [0, 0, 0]; Pohyby.apply(p, s, { ...empty, air: true }); }
-  else if (now === 'plave') { const s = Pohyby.at(Pohyby.C.sipka, 3.2), k = clock * (st.v > .5 ? 9 : 4), r = Math.sin(clock * (st.v > .5 ? 3.2 : 1.6)); s.root = [0, -.35, 0]; s.rr = [0, st.v > .5 ? 1.35 : .35]; s.lf = [.08, Math.sin(k) * .16, 0, .04, .9]; s.rf = [-.08, -Math.sin(k) * .16, 0, .04, .9]; const o = st.v > .5 ? .5 + .5 * r : .2, y = 2.2 - o * .9; s.g = [-.1 - o * .42, y, .25 + o * .1]; s.l = [.1 + o * .42, y, .25 + o * .1]; s.hd = [0, st.v > .5 ? -.55 : 0]; Pohyby.apply(p, s, { ...empty, air: true }); }
-  else if (now === 'stoj') Pohyby.apply(p, Pohyby.stand(inHand || w.carry ? S.weapon : 'nic', S.sex, clock, p.handX), { ...armOpt(w, null, true), air: false, mem: (memL ||= {}), dt });
+  else if (now === 'plave') { const s = Pohyby.at(Pohyby.C.sipka, 3.2), k = clock * (st.v > .5 ? 11 : 4), r = Math.sin(clock * (st.v > .5 ? 4.4 : 1.6)); s.root = [0, -.35, 0]; s.rr = [0, st.v > .5 ? 1.35 : .35]; s.lf = [.08, Math.sin(k) * .16, 0, .04, .9]; s.rf = [-.08, -Math.sin(k) * .16, 0, .04, .9]; const o = st.v > .5 ? .5 + .5 * r : .2, y = 2.2 - o * .9; s.g = [-.1 - o * .42, y, .25 + o * .1]; s.l = [.1 + o * .42, y, .25 + o * .1]; s.hd = [0, st.v > .5 ? -.55 : 0]; Pohyby.apply(p, s, { ...empty, air: true }); }
+  else if (now === 'stoj') { const s = Pohyby.stand(inHand || w.carry ? S.weapon : 'nic', S.sex, clock, p.handX); if (dip > .01) { s.pel = [s.pel[0], s.pel[1] - .24 * dip, s.pel[2] - .05 * dip]; s.pr = [s.pr[0], s.pr[1] + .25 * dip, s.pr[2]]; s.ch = [s.ch[0], s.ch[1] + .32 * dip, s.ch[2]]; } Pohyby.apply(p, s, { ...armOpt(w, null, true), air: false, mem: (memL ||= {}), dt }); }
   else {
-    let s; if (now === 'let') { leap(0); run.air = Math.max(.25, Math.min(.72, .5 - st.vy * .035)); s = leap(0); run.air = -1; run.wait = 9; s.lift = null; } else if (now === 'skok') { s = sample('skok', .78); s.lift = null; } else { const c = p.clips[now], n = c.speed * p.leg; ph += dt * Math.max(.7, Math.min(1.75, st.v / n)); s = sample(now, ph); }
-    const hold = w.mesh && inHand && !ready && (S.weapon === 'mec' || w.carry), axisOf = () => { const g = p.gripOf('Right'), f = v3.norm(v3.sub(p.Q[p.at.RightHand], p.Q[p.at.RightForeArm])); return v3.norm(v3.add(v3.add([0, 0, 0], g.y, .85), f, .35)); };
+    let s; if (now === 'let') { leap(0); run.air = Math.max(.2, Math.min(.78, .5 - st.vy * .05)); s = leap(0); run.air = -1; run.wait = 9; s.lift = null; } else if (now === 'skok') { s = sample('skok', .78); s.lift = null; } else {
+      const c = p.clips[now], n = c.speed * p.leg, m = now === 'beh' ? Math.max(1, Math.min(1.35, 1 + (st.v - 4.5) * .07)) : 1, rate = Math.max(.7, Math.min(now === 'beh' ? 1.9 : 1.75, st.v / n / m)); ph += dt * rate * (isBack ? -1 : 1); s = now === 'beh' ? stride(ph, m) : sample(now, ph); }
+    const hold = w.mesh && inHand && !guard && (S.weapon === 'mec' || w.carry), axisOf = () => { const g = p.gripOf('Right'), f = v3.norm(v3.sub(p.Q[p.at.RightHand], p.Q[p.at.RightForeArm])); return v3.norm(v3.add(v3.add([0, 0, 0], g.y, .85), f, .35)); };
     p.solve(s, [0, 0], hold ? q => { let ax = axisOf(); if (w.carry) ax = v3.norm(v3.add(ax, [0, 1, 0], 2.4)); q.hold('Right', ax); } : null); Pohyby.guard(p, memL ||= {}, dt); p.fingers([.3, hold ? 1 : .3]); p.place();
   }
   // horní polovina těla: střeh nebo úder, nohy přitom běží dál
-  let t = 0, end = 1, A = null; if (ready && C) {
-    A = C; end = C.end; t = act.on ? a + (b - a) * Math.min(1, act.t / dur) : S.weapon === 'luk' ? 0 : .001; const base = keepPose(), s = Pohyby.at(C, t); if (!act.on) { const q = Math.sin(clock * 1.9) * .006; s.g = [s.g[0], s.g[1] + q, s.g[2]]; } if (st.act === 7) { s.pel = [0, -.16, 0]; s.ch = [s.ch[0] * .5, .2, 0]; } Pohyby.apply(p, s, { ...armOpt(w, C, false), air: false, mem: (memU ||= {}), dt });
-    if (moving > .01) { const m = ease(moving); p.names.forEach((n, i) => { if (LEGS.test(n)) p.G[i] = Q.slerp(p.G[i], base.G[i], m); }); p.Q[0] = v3.mix(p.Q[0], base.h, m); p.place(); }
+  const upNow = guard ? 'boj' : 'volne'; if (upNow !== upWas) { if (upWas && cutT >= 1) snapCut(.16); upWas = upNow; }
+  let t = 0, end = 1, A = null; if (guard && C) {
+    A = C; end = C.end; t = act.on ? whip(seg, Math.min(1, act.t / act.dur), hit) : S.weapon === 'luk' ? 0 : .001; const base = keepPose(), s = Pohyby.at(C, t); if (!act.on) { const q = Math.sin(clock * 1.9) * .006; s.g = [s.g[0], s.g[1] + q, s.g[2]]; } if (st.act === 7) { s.pel = [0, -.16, 0]; s.ch = [s.ch[0] * .5, .2, 0]; } if (dip > .01) { s.pel = [s.pel[0], s.pel[1] - .18 * dip, s.pel[2]]; s.ch = [s.ch[0], s.ch[1] + .2 * dip, s.ch[2]]; }
+    Pohyby.apply(p, s, { ...armOpt(w, C, false), air: false, mem: (memU ||= {}), dt });
+    if (moving > .01) {
+      const m = ease(Math.min(1, moving)), turn = k => Q.axis(0, 1, 0, side * k), qL = turn(1), qH = turn(.45); p.names.forEach((n, i) => { if (LEGS.test(n)) p.G[i] = Q.slerp(p.G[i], side ? Q.mul(n === 'Hips' ? qH : qL, base.G[i]) : base.G[i], m); }); p.Q[0] = v3.mix(p.Q[0], base.h, m); p.place();
+      // trup se v běhu houpe s krokem, aby střeh nevypadal ztuhle
+      const w1 = ph * 30 / (p.clips.beh.n - 1) * Math.PI * 2, k = m * (act.on ? .35 : 1); if (now === 'beh') upper(Q.mul(Q.axis(0, 1, 0, Math.sin(w1) * .13 * k), Q.axis(1, 0, 0, (.07 + Math.sin(w1 * 2) * .035) * k)));
+    }
   } else memU = null;
-  if (st.act === 8 && st.time < .35 && !st.down) { const k = Math.sin(st.time / .35 * Math.PI) * .16, i = ['Spine1', 'Spine2', 'Neck', 'Head'].map(n => p.at[n]), r = Q.axis(1, 0, 0, -k); p.names.forEach((n, j) => { if (!LEGS.test(n) && n !== 'Spine') p.G[j] = Q.mul(r, p.G[j]); }); p.place(); }
-  if (fade < 1 && snap) { fade = Math.min(1, fade + dt / .2); const e = ease(fade); p.G = p.G.map((q, i) => Q.slerp(snap.G[i], q, e)); p.Q[0] = v3.mix(snap.h, p.Q[0], e); p.place(); }
-  const hands = ready || now === 'stoj' && (w.carry || keyT < .1 && inHand); inHand = ready || w.carry && now !== 'smrt' && now !== 'plave' && now !== 'sipka';
-  gear({ w, A: A || (w.bow ? Pohyby.C.luk : null), t, end, fightNow: !!A, idle: false, inHand, dt, clip, show: now !== 'plave' }); fight.t = t; effects(dt); eff.orbs = []; eff.wave = null;
+  if (st.act === 8 && st.time < .35 && !st.down) upper(Q.axis(1, 0, 0, -Math.sin(st.time / .35 * Math.PI) * .16));
+  if (!['smrt', 'uskok', 'plave', 'sipka'].includes(now)) { const [a, r] = st.lean || [0, 0]; tilt(a + (now === 'beh' ? dip * .12 : 0), r); if (now === 'beh' && Math.abs(r) > .01) { upper(Q.axis(0, 1, 0, r * .6)); } }
+  if (cutT < 1 && cut) { cutT = Math.min(1, cutT + dt / cutL); const e = ease(cutT), all = cutAll || moving < .3; p.G = p.G.map((q, i) => all || !LEGS.test(p.names[i]) ? Q.slerp(cut.G[i], q, e) : q); if (all) p.Q[0] = v3.mix(cut.h, p.Q[0], e); p.place(); }
+  if (fade < 1 && snap) { fade = Math.min(1, fade + dt / (now === 'uskok' ? .1 : .15)); const e = ease(fade); p.G = p.G.map((q, i) => Q.slerp(snap.G[i], q, e)); p.Q[0] = v3.mix(snap.h, p.Q[0], e); p.place(); if (!st.air && now !== 'plave' && now !== 'sipka') { const y = lowest(); if (y < -.003) raise(-y); } }
+  const hadIt = inHand; inHand = ready || w.carry && now !== 'smrt' && now !== 'plave' && now !== 'sipka' || now === 'uskok' && hadIt;
+  gear({ w, A: A || (w.bow ? Pohyby.C.luk : null), t, end, fightNow: !!A, idle: now === 'uskok' && inHand, inHand, dt, clip, show: now !== 'plave' }); fight.t = t; effects(dt); eff.orbs = []; eff.wave = null;
   // vlasy, mrkání a pohled
   if (yawWas !== null && dt > 0) { const d2 = Math.atan2(Math.sin(st.yaw - yawWas), Math.cos(st.yaw - yawWas)) / dt; turnV += (Math.max(-6, Math.min(6, d2)) - turnV) * Math.min(1, dt * 8); } yawWas = st.yaw; const wind = [-turnV * 1.6 + Math.sin(clock * 1.3) * .5, st.air ? -st.vy * .8 : 0, -st.v * 1.3 + Math.sin(clock * .9) * .4]; APP.off = phys ? phys.step(p, Math.min(.05, dt || .016), wind) : null; if (S.cape) cape.step(p, Math.min(.05, dt || .016), wind);
   tBlink -= dt; if (tBlink < 0) { blink += dt / .07; if (blink >= 2) { blink = 0; tBlink = 1.8 + Math.random() * 3.5; } } tLook -= dt; if (tLook < 0) { tLook = .8 + Math.random() * 2.4; look = [(Math.random() - .5) * .2, (Math.random() - .5) * .08]; }

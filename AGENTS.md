@@ -9,7 +9,7 @@ Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednodu�
 - Mikrotransakce hlavně kosmetické, s malými výhodami. Platby zapojené nejsou, hvězdný prach se získává jen hraním.
 - Cílový jazyk je Rust, aby hra šla vydat jako program pro Windows. Převádí se postupně a webová verze musí pořád fungovat.
 - **Aplikaci pro Windows nesestavuj, dokud si o ni autor neřekne.**
-- Autorův notebook padal do modré obrazovky. Testy a náhledy proto kresli jen procesorem (výchozí chování `page.ps1`, bez `-Gpu`).
+- Autorův notebook padal do modré obrazovky. Testy pouštěj procesorem (výchozí chování `page.ps1`). Náhledy smí na RTX 5060 přes `-Gpu`, ale krátce, po jednom a nikdy, když autor zrovna hraje.
 
 ## Soubory 3D hry (`kovarna-3d/js`)
 

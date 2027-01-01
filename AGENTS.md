@@ -47,6 +47,7 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `hrdinove.js`, `art/hrdinove` | Hráčova postava. **Vygenerované** skriptem `modely/do-hry.ps1` |
 | `postavy.js` | Zapojení hrdinů: hráč, družina, nabídka vzhledu (klávesa L) |
 | `sety.js`, `zrcadlo.js` | Jména 140 setů, kusy zbroje na postavě, sbírka podob, Zrcadlník ve městě a zkušební režim (F2). Výroba setů viz `NAVOD-PRO-AI.md` |
+| `ikony.js` | Ikony zbroje z 3D modelů, atlasy v `art/ikony`. Vyrábí je `tools/pec-ikony.js`, po změně modelu setu je potřeba upéct znovu |
 | `ladeni.js` | Zkušební režim (F2): záložky na zkoušení celé hry |
 | `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
 
@@ -58,6 +59,7 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 - **Skutečný model dílu:** viz `ASSETS.md`.
 - **Recept nebo surovina:** `RECIPE` v `data/recepty.js` a `ITEMS` v `data/predmety.js`. Cena na trhu se spočítá ze surovin.
 - **Zbraň, výstroj, lektvar, jídlo, bydlení:** jeden řádek v tabulce `items/db/`. Katalog, výroba i obchod vzniknou samy. Hotové `id` už neměň, podle něj se pozná kus v uložené hře.
+- **Kus zbroje:** patří napořád k jednomu setu, zápis je v `Home.data.sady` a čte ho `Podoba.set(předmět)`. Konkrétní kus přidá `Podoba.pridej('mag_14', 'helma')`. Ikony jednoho zaměření upeče `kovarna-3d\tools\page.ps1 -Page tools/pekac-ikon.html -Script kovarna-3d\tools\pec-ikony.js -Seconds 900 -Pre 'window.ZAM="mag";'` (asi pět minut na procesoru).
 - **Obchodník nebo atrakce:** `TRADERS` nebo `Town.init()` a metoda se jménem v `act`.
 
 - **Zkušební režim:** každou novou věc přidej i do F2 (`ladeni.js`), pokud to dává smysl. Autor ho chce mít vždy úplný. Seznamy se skládají z dat hry, úplnost hlídá `tools/test-ladeni.js`.
@@ -87,6 +89,8 @@ kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-ladeni.js -Seconds 105
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\items\test-items.js -Seconds 110
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-ui.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-vzhled.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-ikony.js -Seconds 100
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rpg.js -Seconds 200
 ```
 

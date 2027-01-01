@@ -33,7 +33,7 @@ Object.assign(WORLDS, { home: { ...WORLDS.vesna, name: 'Můj ostrov', kind: 'Oso
 
 const Home = {
   data: null,
-  fresh: () => ({ level: 0, up: { beam: 0, drill: 0, store: 0, shop: 0 }, builds: [], mines: [], store: {}, jobs: [], dust: 0, acc: {}, fins: { plain: 1 }, fin: 'plain', skins: {}, wear: {}, course: {}, set: { name: '', sky: 'auto', grass: true, trees: true }, market: null, vaky: [], mount: null }),
+  fresh: () => ({ level: 0, up: { beam: 0, drill: 0, store: 0, shop: 0 }, builds: [], mines: [], store: {}, jobs: [], dust: 0, acc: {}, fins: { plain: 1 }, fin: 'plain', skins: {}, wear: {}, course: {}, set: { name: '', sky: 'auto', grass: true, trees: true }, market: null, vaky: [], mount: null, sady: {} }),
   /** Doplní do staršího uložení, co přibylo. */
   load(s) { const d = this.data = Object.assign(this.fresh(), s); for (const m of d.mines) if (m.x === undefined) { [m.x, m.z] = this.slotAt(m.slot); delete m.slot; } this.gridOf = null; },
   /** Mřížka 8 m: které díly jsou kde, a kolik jich od každého druhu stojí. */

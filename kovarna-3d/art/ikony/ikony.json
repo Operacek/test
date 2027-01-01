@@ -1,0 +1,7 @@
+{
+  "sloupce": 10,
+  "radky": 20,
+  "velikost": { "zamereni.webp": 192, "zamereni-96.webp": 96 },
+  "mista": { "helma": 0, "ramena": 1, "hrud": 2, "naramky": 3, "rukavice": 4, "opasek": 5, "kalhoty": 6, "boty": 7, "hrud_z": 8, "kalhoty_z": 9 },
+  "sety": { "valecnik": 20, "paladin": 20, "mag": 20, "carodej": 20, "vyvolavac": 20, "lucistrelec": 20, "druid": 20 }
+}

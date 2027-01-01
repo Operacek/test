@@ -87,6 +87,7 @@ kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-ladeni.js -Seconds 105
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\items\test-items.js -Seconds 110
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-ui.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tests-ui\test-vzhled.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rpg.js -Seconds 200
 ```
 

@@ -1,0 +1,27 @@
+// Čitelnost rozhraní ve všech oknech: vybraná tlačítka se liší, text je vidět, vzácnost má barvu, tlačítka se nepřekrývají. Končí řádkem VSE PROSLO.
+while (!Game.isReady) await slp(50);
+window.requestAnimationFrame = () => 0; await slp(100); Gfx.ready = async () => { };
+{ const s = document.createElement('style'); s.textContent = '*{transition:none!important;animation:none!important}'; document.head.append(s); }
+let bad = 0; const ok = async (n, v, m = '') => { if (!v) bad++; await say((v ? 'OK    ' : 'CHYBA ') + n + (m ? ' ' + m : '')); };
+Main.isSure = true; await Main.fresh(); Hero.name = 'Test'; Clicks.pick(0); UI.close(); Lad.level(40); Lad.cela(); for (let r = 0; r < 6; r++) Hero.core.rpg_add(r, r, 20, 7, 0, 0); for (const k of ['p_health_1', 'vak_2', 'ore_cu', 'l_grazer_hide']) put(Game.player.inv, k, 3);
+const num = s => (s.match(/[\d.]+/g) || []).map(Number), cols = s => [...s.matchAll(/(rgba?|color\(srgb)\s*\(?([^)]*)\)/g)].map(m => { const v = num(m[2]); if (m[1].startsWith('color')) for (let i = 0; i < 3; i++) v[i] *= 255; return [v[0], v[1], v[2], v[3] ?? 1]; }), over = (a, b) => [0, 1, 2].map(i => a[i] * a[3] + b[i] * (1 - a[3])), lum = c => { const f = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
+/** Barva, kterou má prvek opravdu pod textem: skládá pozadí všech předků, u přechodu bere průměr. */
+const under = e => { const l = []; for (let q = e; q && q !== document.documentElement; q = q.parentElement) l.unshift(q); let c = [14, 17, 23]; for (const q of l) { const s = getComputedStyle(q); c = over(num(s.backgroundColor).length ? cols(s.backgroundColor)[0] : [0, 0, 0, 0], c); const g = s.backgroundImage.includes('gradient') ? cols(s.backgroundImage) : []; if (g.length) c = over([0, 1, 2, 3].map(i => g.reduce((a, b) => a + b[i], 0) / g.length), c); } return c; };
+const contrast = e => { const b = under(e), t = over(cols(getComputedStyle(e).color)[0], b), [x, y] = [lum(t), lum(b)].sort((a, c) => c - a); return (x + .05) / (y + .05); }, look = e => { const s = getComputedStyle(e); return s.backgroundImage + s.backgroundColor + s.borderColor + s.color; };
+const vady = { text: [], vybrane: [], vzacnost: [], prekryv: [] }; let n = 0;
+const check = async name => {
+  UI.html = null; UI.render(); await slp(30); const w = $('win');
+  for (const b of w.querySelectorAll('button:not(:disabled):not(.sw):not(.zone),h2,h5,.q,small')) { if (!b.textContent.trim() || !b.offsetParent) continue; n++; const c = contrast(b); if (c < 3) vady.text.push(`${name}: "${b.textContent.trim().slice(0, 18)}" ${c.toFixed(1)}`); }
+  for (const b of w.querySelectorAll('button.on:not(.sw)')) { const o = [...b.parentElement.children].find(q => q.tagName === 'BUTTON' && q !== b && !q.classList.contains('on') && !q.disabled && q.className.replace(/\s+/g, ' ').trim() === b.className.replace(/\bon\b/, '').replace(/\s+/g, ' ').trim()); if (o && look(o) === look(b)) vady.vybrane.push(`${name}: "${b.textContent.trim().slice(0, 18)}"`); }
+  const box = [...w.querySelectorAll('.gbox[style],.slotbox[style]')], by = {}; for (const b of box) (by[b.style.getPropertyValue('--r')] ||= new Set()).add((s => s.backgroundImage + s.borderColor)(getComputedStyle(b))); const k = Object.keys(by); for (const a of k) for (const b of k) if (a < b && [...by[a]].some(q => by[b].has(q))) vady.vzacnost.push(`${name}: ${a} ${b}`);
+  for (const r of w.querySelectorAll('.rowi,.row,.sorts,.zal')) { const q = [...r.querySelectorAll('button')].map(b => b.getBoundingClientRect()); if (q.some((x, i) => q.some((y, j) => j > i && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1))) vady.prekryv.push(name); }
+};
+const open = async (p, name = p) => { UI.page = null; UI.open(p); await check(name); };
+for (const p of ['bag', 'class', 'goals', 'skills', 'menu', 'vzhled', 'zrcadlo']) await open(p); for (const t of ['maps', 'dun', 'safe']) { sub.atlas = t; await open('atlas', 'mapa ' + t); }
+for (const [k] of Veci.DRUHY) { sub.veci = k; await open('katalog', 'katalog ' + k); } for (const [z] of Ladeni.zalozky) { Ladeni.zal = z; await open('debug', 'F2 ' + z); }
+await Lad.cesta('town'); for (let i = 0; i < 100 && Home.isBusy; i++) await slp(20); UI.uNpc = true; for (const k in Shop) if (k !== 'form') { sub.market = k; await open('market', 'trh ' + k); }
+await Lad.cesta('home'); for (let i = 0; i < 100 && Home.isBusy; i++) await slp(20); for (const k in Isle) { sub.island = k; await open('island', 'ostrov ' + k); } await open('build', 'stavba');
+{ UI.page = null; UI.open('menu'); const a = Settings.uiAlpha, bg = v => { Settings.set('uiAlpha', v); return getComputedStyle($('win')).backgroundImage + getComputedStyle($('win')).backgroundColor; }, x = bg(.55), y = bg(.98); Settings.set('uiAlpha', a); await ok('pruhlednost oken jde nastavit', x !== y); }
+const pis = l => l.length ? `${l.length}x ${[...new Set(l)].slice(0, 6).join(' | ')}` : '';
+await ok('text je citelny', !vady.text.length, pis(vady.text) || `${n} textu`); await ok('vybrane tlacitko se pozna', !vady.vybrane.length, pis(vady.vybrane)); await ok('vzacnost ma svou barvu', !vady.vzacnost.length, pis(vady.vzacnost)); await ok('tlacitka se neprekryvaji', !vady.prekryv.length, pis(vady.prekryv)); await ok('bez chyb', !Game.errors, String(Game.errors || 0));
+await say(bad ? 'SELHALO ' + bad : 'VSE PROSLO');

@@ -27,6 +27,7 @@ const ItemDB = (() => {
     decor: () => 'Dekorace. Musí se vyrobit.',
     mount: i => `Povolá tvora, na kterém se dá jezdit: ${i.name.split(': ')[1]}.`,
     pet: () => 'Chodí s tebou a nic nepotřebuje.',
+    bag: i => `Nasaď ho v batohu: o ${i.power} míst víc na zbraně a zbroj.`,
   };
   const list = [], by = {};
 
@@ -50,7 +51,7 @@ const ItemDB = (() => {
   const G = {
     weapon: 'M4 20l3-3M5 15l4 4M8 16L19 5l1-1-1 5L10 18', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', helm: 'M5 20v-8a7 7 0 0114 0v8h-5v-6h-4v6zM12 5v5', chest: 'M7 4l5 2 5-2 4 4-3 3v9H6v-9L3 8z', legs: 'M7 3h10l1 18h-4l-2-11-2 11H6z', boots: 'M8 3h6v10l5 4v3H6v-5z',
     ring: 'M12 9a6 6 0 100 12 6 6 0 000-12zM9 4h6l2 2-5 4-5-4z', neck: 'M5 3c0 7 3 11 7 11s7-4 7-11M12 14l3 3.500-3 3.500-3-3.500z', cloak: 'M8 3h8l4 17H4z', potion: 'M10 3h4v5l5 9a3 3 0 01-3 4H8a3 3 0 01-3-4l5-9zM7 15h10',
-    food: 'M4 14h16a8 8 0 01-16 0zM8 10c0-2 2-2 2-4M14 10c0-2 2-2 2-4', loot: 'M12 3l7 6-3 11H8L5 9z', material: 'M4 16l8-12 8 12-8 4z', house: 'M3 12l9-8 9 8M6 10v10h12V10', decor: 'M5 20V9h14v11M3 9h18M9 9V5h6v4', mount: 'M4 17h16M6 17l1-6 5-3 5 3 1 6M8 20v-3M16 20v-3', pet: 'M12 20c-5-3-7-6-7-9a4 4 0 017-2 4 4 0 017 2c0 3-2 6-7 9z',
+    bag: 'M5 9h14l1 11H4zM8 9a4 4 0 018 0M9 13h6', food: 'M4 14h16a8 8 0 01-16 0zM8 10c0-2 2-2 2-4M14 10c0-2 2-2 2-4', loot: 'M12 3l7 6-3 11H8L5 9z', material: 'M4 16l8-12 8 12-8 4z', house: 'M3 12l9-8 9 8M6 10v10h12V10', decor: 'M5 20V9h14v11M3 9h18M9 9V5h6v4', mount: 'M4 17h16M6 17l1-6 5-3 5 3 1 6M8 20v-3M16 20v-3', pet: 'M12 20c-5-3-7-6-7-9a4 4 0 017-2 4 4 0 017 2c0 3-2 6-7 9z',
   };
   const icon = id => {
     const it = by[id]; if (!it) return '';

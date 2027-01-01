@@ -9,6 +9,8 @@ pub const SLOTS: usize = 12;
 /// Místa, kde je zbroj vidět na postavě.
 pub const ARMOR_SLOTS: [usize; 8] = [2, 3, 4, 5, 8, 9, 10, 11];
 pub const BAG: usize = 60;
+/// Víc míst ve výbavě nedají ani největší vaky.
+pub const BAG_TOP: usize = 300;
 const CAMP: f64 = 62.0;
 /// Rozteč místností dungeonu a jejich poloměr.
 pub const ROOM_STEP: f64 = 46.0;
@@ -91,13 +93,18 @@ pub struct Rpg {
     pub far: bool,
     /// Lektvary: síla, rychlost a odolnost. Kolik vteřin ještě působí a o jakou část pomáhají.
     pub boosts: [(f64, f64); 3],
+    /// Kolik kusů se vejde do výbavy, 60 a co přidají vaky.
+    pub room: usize,
+    /// Zkušební režim: 1 nesmrtelnost, 2 každá rána zabíjí, 4 dovednosti bez čekání, 8 nepřátelé stojí. Neukládá se.
+    pub cheat: u32,
+    doomed: Vec<u32>,
 }
 fn flat(a: [f64; 3], b: [f64; 3]) -> f64 { (a[0] - b[0]).hypot(a[2] - b[2]) }
 fn face(from: [f64; 3], to: [f64; 3]) -> f64 { (from[0] - to[0]).atan2(from[2] - to[2]) }
 
 impl Rpg {
     pub fn new(class: Class, seed: u32) -> Self {
-        let mut g = Rpg { class, level: 1, xp: 0.0, hp: 1.0, energy: 100.0, dodge: 2.0, worn: [None; SLOTS], bag: vec![], at: [0.0; 3], yaw: 0.0, act: Move::Idle, time: 0.0, waits: [0.0; 5], target: 0, mobs: vec![], allies: vec![], events: vec![], place: Place::Peace, range: (1, 2), dungeon: 0, rooms: 0, cleared: 0, guard: 0.0, shield: 0.0, regen: (0.0, 0.0), immune: 0.0, attack_wait: 0.0, combo: 0, fight: 0.0, clock: 0.0, down: 0.0, random: Random::new(seed), next: 1, seed: seed as i32, empty: vec![], is_done: false, far: false, boosts: [(0.0, 0.0); 3] };
+        let mut g = Rpg { class, level: 1, xp: 0.0, hp: 1.0, energy: 100.0, dodge: 2.0, worn: [None; SLOTS], bag: vec![], at: [0.0; 3], yaw: 0.0, act: Move::Idle, time: 0.0, waits: [0.0; 5], target: 0, mobs: vec![], allies: vec![], events: vec![], place: Place::Peace, range: (1, 2), dungeon: 0, rooms: 0, cleared: 0, guard: 0.0, shield: 0.0, regen: (0.0, 0.0), immune: 0.0, attack_wait: 0.0, combo: 0, fight: 0.0, clock: 0.0, down: 0.0, random: Random::new(seed), next: 1, seed: seed as i32, empty: vec![], is_done: false, far: false, boosts: [(0.0, 0.0); 3], room: BAG, cheat: 0, doomed: vec![] };
         g.worn[0] = Some(Item { slot: 0, level: 1, ..Item::default() });
         for s in ARMOR_SLOTS { g.worn[s] = Some(Item { slot: s as u8, level: 1, ..Item::default() }); }
         g.hp = g.most();
@@ -141,6 +148,16 @@ impl Rpg {
         self.mobs.push(Mob { id: self.next, kind, level, rank, at, yaw, hp: max, max, act: Move::Idle, time: 0.0, home: [at[0], at[2]], camp, wait: 0.5, threat: [0.0; 3], strike: None, stun: 0.0, bleed: (0.0, 0.0), slam: 7.0, slam_at: None, wander: (wait, yaw), dead: 0.0, is_awake: false });
         self.next += 1;
     }
+    /// Zkušební režim: přivolá nepřítele. Každý je sám za sebe, dungeon kvůli němu nepokročí.
+    pub fn call(&mut self, kind: u32, level: u32, rank: u32, at: [f64; 3]) -> bool {
+        if self.place == Place::Peace || self.mobs.len() >= 120 || !at.iter().all(|v| v.is_finite()) { return false; }
+        let camp = 3_000_000_000 + self.next; self.spawn(kind.min(15), level.clamp(1, 120), rank.min(2), at, camp); true
+    }
+    /// Zkušební režim: odstraní všechny nepřátele bez odměny. Tábory se zase zaplní samy.
+    pub fn clear(&mut self) { if self.place == Place::Wild { self.mobs.clear(); self.target = 0; } }
+    /// Zkušební režim: zabije nepřítele i s odměnou, jako by ho porazil hrdina. Stane se to v dalším kroku, aby se neztratila hlášení.
+    pub fn kill(&mut self, id: u32) -> bool { if self.find(id).is_none() { return false; } self.doomed.push(id); true }
+    pub fn set_level(&mut self, n: u32) { self.level = n.clamp(1, TOP_LEVEL); self.xp = 0.0; self.hp = self.most(); self.energy = 100.0; }
     /// Tábory nepřátel v okolí. Vyčištěný tábor se po minutě a půl zase zaplní.
     fn camps(&mut self, land: &dyn Fn(f64, f64) -> Option<f64>) {
         let (cx, cz) = ((self.at[0] / CAMP).round() as i32, (self.at[2] / CAMP).round() as i32);
@@ -171,9 +188,10 @@ impl Rpg {
     fn say(&mut self, kind: f64, v: [f64; 6]) { if self.events.len() < 200 { self.events.push([kind, v[0], v[1], v[2], v[3], v[4], v[5]]); } }
     /// Rána nepříteli. `who` je 0 hrdina, 1 a 2 spolubojovníci.
     fn strike(&mut self, i: usize, amount: f64, who: usize, is_crit: bool, threat: f64) {
+        let kills = who == 0 && self.cheat & 2 != 0;
         let m = &mut self.mobs[i];
         if m.dead > 0.0 { return; }
-        let hit = amount.round().max(1.0);
+        let hit = if kills { m.hp.max(1.0) } else { amount.round().max(1.0) };
         m.hp -= hit; m.threat[who] += hit * threat; m.is_awake = true;
         let (at, tall, id, camp, rank) = (m.at, if m.rank == 2 { 4.0 } else { 1.9 }, m.id, m.camp, m.rank);
         if m.hp <= 0.0 { m.hp = 0.0; m.dead = 0.01; m.act = Move::Die; m.time = 0.0; m.strike = None; m.slam_at = None; }
@@ -197,7 +215,7 @@ impl Rpg {
         if m.rank == 0 || self.place == Place::Dungeon { /* tábor hlídá poslední mrtvý */ }
         if self.place == Place::Wild && !self.mobs.iter().any(|q| q.camp == m.camp && q.dead == 0.0) { self.empty.push((m.camp, self.clock)); }
         self.learn(xp);
-        if self.place == Place::Dungeon && !self.mobs.iter().any(|q| q.camp == m.camp && q.dead == 0.0) {
+        if self.place == Place::Dungeon && m.camp < self.rooms && !self.mobs.iter().any(|q| q.camp == m.camp && q.dead == 0.0) {
             self.cleared = self.cleared.max(m.camp);
             self.say(event::ROOM, [f64::from(self.cleared), 0.0, 0.0, 0.0, 0.0, 0.0]);
             if m.camp + 1 == self.rooms && !self.is_done { self.is_done = true; self.say(event::DONE, [f64::from(self.dungeon), self.clock, 0.0, 0.0, 0.0, 0.0]); }
@@ -210,7 +228,7 @@ impl Rpg {
         let item = Item { slot: (self.roll() * SLOTS as f64) as u8, rarity: up.max(low), plus: 0, level: level as u16, seed: (self.roll() * 65535.0) as u16, source: if self.place == Place::Dungeon { self.dungeon as u16 } else { 0 } };
         self.gain(item);
     }
-    pub fn gain(&mut self, item: Item) -> bool { if self.bag.len() >= BAG { self.say(event::LOOT, [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0]); return false; } self.bag.push(item); let n = self.bag.len() as f64 - 1.0; self.say(event::LOOT, [n, 0.0, 0.0, 0.0, 0.0, 0.0]); true }
+    pub fn gain(&mut self, item: Item) -> bool { if self.bag.len() >= self.room { self.say(event::LOOT, [-1.0, 0.0, 0.0, 0.0, 0.0, 0.0]); return false; } self.bag.push(item); let n = self.bag.len() as f64 - 1.0; self.say(event::LOOT, [n, 0.0, 0.0, 0.0, 0.0, 0.0]); true }
     pub fn learn(&mut self, xp: f64) {
         self.xp += xp;
         while self.level < TOP_LEVEL && self.xp >= need(self.level) { self.xp -= need(self.level); self.level += 1; self.hp = self.most(); self.energy = 100.0; let l = f64::from(self.level); self.say(event::LEVEL, [l, 0.0, 0.0, 0.0, 0.0, 0.0]); }
@@ -219,7 +237,7 @@ impl Rpg {
     /// Zraní hrdinu (0) nebo spolubojovníka (1, 2).
     fn wound(&mut self, who: usize, amount: f64, level: u32) {
         if who == 0 {
-            if self.down > 0.0 || self.immune > 0.0 { let a = self.at; self.say(event::DAMAGE, [a[0], a[1] + 2.0, a[2], 0.0, 2.0, 0.0]); return; }
+            if self.down > 0.0 || self.immune > 0.0 || self.cheat & 1 != 0 { let a = self.at; self.say(event::DAMAGE, [a[0], a[1] + 2.0, a[2], 0.0, 2.0, 0.0]); return; }
             let mut hit = self.cut(amount, level).round();
             let soak = hit.min(self.shield); self.shield -= soak; hit -= soak;
             self.hp -= hit; self.fight = 5.0;
@@ -233,7 +251,7 @@ impl Rpg {
         if a.hp <= 0.0 { a.hp = 0.0; a.down = 12.0; a.act = Move::Die; a.time = 0.0; }
     }
     /// Zranění od pádu, lávy nebo mrazu, podíl z největšího zdraví.
-    pub fn bruise(&mut self, part: f64) { if self.down > 0.0 { return; } self.hp -= self.most() * part; if self.hp <= 0.0 { self.hp = 0.0; self.down = 0.01; self.act = Move::Die; self.time = 0.0; self.say(event::DIED, [0.0; 6]); } }
+    pub fn bruise(&mut self, part: f64) { if self.down > 0.0 || self.cheat & 1 != 0 { return; } self.hp -= self.most() * part; if self.hp <= 0.0 { self.hp = 0.0; self.down = 0.01; self.act = Move::Die; self.time = 0.0; self.say(event::DIED, [0.0; 6]); } }
     fn mend(&mut self, who: usize, amount: f64) {
         let (at, real) = if who == 0 { if self.down > 0.0 { return; } let was = self.hp; self.hp = (self.hp + amount).min(self.most()); (self.at, self.hp - was) } else { let Some(a) = self.allies.get_mut(who - 1) else { return }; if a.down > 0.0 { return; } let was = a.hp; a.hp = (a.hp + amount).min(a.max); (a.at, a.hp - was) };
         if real >= 1.0 { self.say(event::DAMAGE, [at[0], at[1] + 2.0, at[2], real.round(), 3.0, who as f64]); }
@@ -318,8 +336,10 @@ impl Rpg {
     /// @param land výška země, nebo None, kde se nedá stát
     pub fn step(&mut self, dt: f64, land: &dyn Fn(f64, f64) -> Option<f64>) {
         self.clock += dt; self.time += dt; self.attack_wait -= dt; self.guard -= dt; self.immune -= dt; self.fight -= dt;
+        for id in std::mem::take(&mut self.doomed) { if let Some(i) = self.find(id) { let hp = self.mobs[i].hp; self.strike(i, hp + 1.0, 0, false, 1.0); } }
         for w in &mut self.waits { *w = (*w - dt).max(0.0); } for b in &mut self.boosts { b.0 = (b.0 - dt).max(0.0); }
         self.dodge = (self.dodge + dt / 9.0).min(2.0); self.energy = (self.energy + dt * 7.0).min(100.0);
+        if self.cheat & 4 != 0 { self.energy = 100.0; self.dodge = 2.0; self.waits = [0.0; 5]; }
         if self.place == Place::Peace { self.hp = self.most(); self.down = 0.0; return; }
         if self.down > 0.0 { self.down += dt; } else {
             if self.fight <= 0.0 { self.hp = (self.hp + self.most() * 0.06 * dt).min(self.most()); self.shield = 0.0; }
@@ -327,7 +347,7 @@ impl Rpg {
         }
         if self.act as u32 >= Move::Slash as u32 && self.act != Move::Die && self.time > 0.75 { self.act = Move::Idle; }
         if self.place == Place::Wild { self.camps(land); } else { self.mobs.retain(|m| m.dead < 6.0); }
-        for i in 0..self.mobs.len() { self.think(i, dt, land); }
+        for i in 0..self.mobs.len() { if self.cheat & 8 != 0 && self.mobs[i].dead == 0.0 { self.mobs[i].act = Move::Idle; continue; } self.think(i, dt, land); }
         for i in 0..self.allies.len() { self.help(i, dt, land); }
     }
     /// Hrdina znovu ožije.
@@ -414,7 +434,7 @@ impl Rpg {
 
     // ---------- Výbava ----------
     pub fn wear(&mut self, n: usize) -> bool { if n >= self.bag.len() || u32::from(self.bag[n].level) > self.level + 1 { return false; } let item = self.bag.remove(n); let s = item.slot as usize % SLOTS; if let Some(old) = self.worn[s].replace(item) { self.bag.push(old); } self.hp = self.hp.min(self.most()); true }
-    pub fn strip(&mut self, s: usize) -> bool { if s >= SLOTS || self.bag.len() >= BAG { return false; } match self.worn[s].take() { Some(i) => { self.bag.push(i); true } None => false } }
+    pub fn strip(&mut self, s: usize) -> bool { if s >= SLOTS || self.bag.len() >= self.room { return false; } match self.worn[s].take() { Some(i) => { self.bag.push(i); true } None => false } }
     /// Kovář: +1 až +9. @returns 1 povedlo se, 0 nepovedlo, −1 nejde
     pub fn forge(&mut self, s: usize) -> i32 { let Some(plus) = self.worn.get(s).copied().flatten().map(|i| i.plus) else { return -1 }; if plus >= 9 { return -1; } let ok = self.roll() < 1.0 - f64::from(plus) * 0.085; if let Some(i) = self.worn[s].as_mut() { if ok { i.plus += 1; } } i32::from(ok) }
 
@@ -434,7 +454,7 @@ impl Rpg {
         g.level = (v[2] as u32).clamp(1, TOP_LEVEL); g.xp = v[3].max(0.0);
         let item = |q: &[f64]| (q[0] >= 0.0).then(|| Item { slot: q[0] as u8 % SLOTS as u8, rarity: (q[1] as u8).min(5), plus: (q[2] as u8).min(9), level: (q[3] as u16).clamp(1, 120), seed: q[4] as u16, source: q[5] as u16 });
         for (s, q) in v[4..4 + slots * 6].chunks(6).enumerate() { let i = item(q); if i.is_some() || slots == SLOTS || !ARMOR_SLOTS.contains(&s) { g.worn[s] = i; } }
-        g.bag = v[4 + slots * 6..].chunks_exact(6).filter_map(item).take(BAG).collect();
+        g.bag = v[4 + slots * 6..].chunks_exact(6).filter_map(item).take(BAG_TOP).collect();
         g.hp = g.most();
         Some(g)
     }
@@ -461,6 +481,16 @@ mod tests {
             if d < 27.0 { for n in [4, 0, 2, 3, 1] { if n == 4 && g.hp > g.most() * 0.4 && g.class != Class::Dps { continue; } if g.class == Class::Heal && n == 1 && g.part(0).min(g.allies.iter().map(|a| a.hp / a.max).fold(1.0, f64::min)) > 0.75 { continue; } g.cast(n); } g.swing(); }
         }
         deaths
+    }
+    #[test]
+    fn bags_and_test_mode() {
+        let mut g = geared(Class::Dps, 20); let item = Item { slot: 3, level: 5, ..Item::default() };
+        while g.gain(item) {} assert_eq!(g.bag.len(), BAG); g.room = 75; while g.gain(item) {} assert_eq!(g.bag.len(), 75);
+        let q = Rpg::load(&g.save(), 1).unwrap(); assert_eq!(q.bag.len(), 75, "větší batoh se načte celý");
+        assert!(!g.call(0, 5, 0, [0.0; 3]), "v bezpečí se nepřátelé nevolají");
+        g.enter(Place::Dungeon, (17, 20), 1, 4, 3); let n = g.mobs.len(); assert!(g.call(2, 20, 2, [2.0, 8.0, 0.0])); assert_eq!(g.mobs.len(), n + 1);
+        g.cheat = 1; let hp = g.hp; g.wound(0, 1e6, 20); g.bruise(0.9); assert_eq!(g.hp, hp); g.cheat = 2; g.strike(n, 1.0, 0, false, 1.0); assert!(g.mobs[n].dead > 0.0); assert_eq!(g.cleared, 0, "přivolaný nepřítel neposouvá dungeon"); assert!(!g.is_done);
+        g.cheat = 0; g.wound(0, 1e6, 20); assert!(g.down > 0.0); g.set_level(500); assert_eq!(g.level, TOP_LEVEL);
     }
     #[test]
     fn potions_and_database_items() {

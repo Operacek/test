@@ -174,10 +174,11 @@ Každé zaměření má 20 setů a každý set osm samostatných kusů: helma, n
 
 Tabulky navrhlo Perplexity, do hry je zapojuje `items/bridge.js`:
 
-- Všechno leží v jednom batohu `Game.player.inv`. Zbraň nebo zbroj se z něj tlačítkem přidá do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
+- Všechno leží v jednom batohu `Game.player.inv`. Zbraně a zbroj jdou rovnou do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
 - Kořist padá z nepřátel (`Veci.korist`). Nejde koupit, jinak by se na výrobě dalo vydělávat bez hraní.
 - Suroviny `m_*` se dělají v dílně z věcí, které ve hře už byly: z rudy drť, z ní ingot a slitina.
 - Výroba jde jen v dílně na ostrově, obchod jen ve městě. Platí se zlatem. Zdarma rozdává předměty jen zkušební režim (F2).
 - Lektvary síly, rychlosti a odolnosti počítá Rust (`rpg_drink`).
 - Bydlení, dekorace, sedla a mazlíčci jsou zatím jen do sbírky. Čekají na stavění domů.
-- `js/data.js` hra nenačítá. Je tu jako vzor pro `tools/test-data.js`, dokud autor nepotvrdí, že je všechno v pořádku. Potom smaž obojí.
+- Vaky (`items/db/bags.js`) zvětšují místo na výbavu: základ 60, nejvýš čtyři vaky v `Home.data.vaky`. Rust se to dozví přes `rpg_room`.
+- Zbraň a štít se na postavě kreslí, jen když jsou nasazené (`Podoba.zbrane()`).

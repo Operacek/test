@@ -760,7 +760,7 @@ function surface() { const P = p.P, T = p.tall, lo = {}, B = [[.80, .03, .13], [
 const backAt = y => { const b = p.back; for (let i = 1; i < b.length; i++) if (y > b[i][0]) { const t = Math.max(0, Math.min(1, (b[i - 1][0] - y) / (b[i - 1][0] - b[i][0]))); return b[i - 1][1] + (b[i][1] - b[i - 1][1]) * t; } return b.at(-1)[1]; };
 /** Místo na těle, kde zbraň visí. Poloha i sklon se počítají z povrchu konkrétní postavy. */
 function slot(k, side = 1) {
-  const T = p.tall, b = p.at[k === 'bokL' ? 'Hips' : 'Spine2'], q = p.G[b], r = v => Q.rot(q, v); if (k === 'bokL') { const y = v3.norm([side * .1, .84, .5]), x = v3.norm(v3.cross(y, [0, 0, 1])), z = v3.cross(x, y); return M4.frame(p.point(b, [side * (p.hipX + .018 + (S.set ? .052 : 0)), .552 * T, .035 * T]), r(x), r(y), r(z)); }
+  const T = p.tall, b = p.at[k === 'bokL' ? 'Hips' : 'Spine2'], q = p.G[b], r = v => Q.rot(q, v); if (k === 'bokL') { const y = v3.norm([side * .17, -.84, -.5]), x = v3.norm(v3.cross(y, [0, 0, 1])), z = v3.cross(x, y); return M4.frame(p.point(b, [side * (p.hipX + .018 + (S.set ? .052 : 0)), .552 * T, .035 * T]), r(x), r(y), r(z)); }
   const gap = .026 + (S.cape ? .045 : 0) + (S.set ? .046 : 0); if (k === 'toulec') { const top = [-.078 * T, .8 * T, backAt(.8 * T) - gap - .032], low = [-.035 * T, .6 * T, backAt(.6 * T) - gap - .028], y = v3.norm(v3.sub(top, low)), x = v3.norm(v3.cross(y, [0, 0, 1])), z = v3.cross(x, y); return M4.frame(p.point(b, v3.add(low, y, .3)), r(x), r(y), r(z)); }
   const bow = k === 'zadaLuk', s = bow ? 1 : -1, hi = .825 * T, lw = .56 * T, top = [s * .085 * T, hi, backAt(hi) - gap], low = [-s * .07 * T, lw, backAt(lw) - gap], dir = v3.norm(v3.sub(low, top)); if (bow) { const a = [.105 * T, hi, backAt(hi) - gap - .012], c = [.085 * T, lw, backAt(lw) - gap - .012], y = v3.norm(v3.sub(a, c)), side = [1, 0, 0], z = v3.norm(v3.add(side, y, -v3.dot(side, y))), x = v3.cross(y, z); return M4.frame(p.point(b, v3.mix(a, c, .5)), r(x), r(y), r(z)); }
   const flat = v3.norm(v3.cross(dir, [0, 0, 1])), x = v3.norm(v3.cross(flat, dir)); return M4.frame(p.point(b, v3.add(top, dir, -.1)), r(x), r(dir), r(v3.cross(x, dir)));
@@ -862,13 +862,15 @@ function stride(t, m) {
   m = Math.round(m * 20) / 20; const c = p.clips.beh, k = 'beh' + m; const top = p.ground[k] ??= (() => { let y = -9; for (let f = 0; f < c.n - 1; f++) { const s = widen(p.sample('beh', f / 30), m); s.lift = null; p.solve(s, [0, 0]); y = Math.max(y, -p.low); } return y; })();
   const s = widen(p.sample('beh', t), m); s.lift = top; return s;
 }
+/** Zbraň podle toho, co má hrdina opravdu nasazené. S.bezZbrane a S.bezStitu nastavuje hra, pohyby úderů zůstávají stejné. */
+const bezeho = new Map(), vRuce = () => { const b = ZBRANE[S.weapon], z = !!S.bezZbrane, s = !!S.bezStitu && !!b.stit; if (!z && !s) return b; const k = S.weapon + z + s; if (!bezeho.has(k)) bezeho.set(k, z ? { name: b.name, clip: b.clip, stit: s ? undefined : b.stit } : { ...b, stit: undefined }); return bezeho.get(k); };
 /**
  * Spočítá postoj a zbraně podle toho, co se ve hře děje.
  * st: v rychlost, side úhel pohybu proti pohledu, act, time, pace délka úderu, air, vy, swim, dive, fight, down, yaw,
  *     dodge null nebo { t: 0 až 1, back }, lean [dopředu, do strany], land síla dopadu 0 až 1
  */
 function play(st, dt) {
-  clock += dt; const w = ZBRANE[S.weapon], clip = w.clip, C = clip ? Pohyby.C[clip] : null, segs = SEG[clip] || [[0, .75, .3]], hit = w.bow ? .55 : w.kuse ? .08 : .34, lehka = w.clip === 'mec' && !w.stit || w.clip === 'hulka' || w.carry, postoj = w.carry ? 'hul' : w.clip === 'hulka' ? 'mec' : w.kuse || w.kniha || !clip ? 'nic' : clip;
+  clock += dt; const w = vRuce(), clip = w.clip, C = clip ? Pohyby.C[clip] : null, segs = SEG[clip] || [[0, .75, .3]], hit = w.bow ? .55 : w.kuse ? .08 : .34, lehka = w.clip === 'mec' && !w.stit || w.clip === 'hulka' || w.carry, postoj = w.carry ? 'hul' : w.clip === 'hulka' ? 'mec' : w.kuse || w.kniha || !clip ? 'nic' : clip;
   const swing = st.act >= 4 && st.act <= 6 && !st.dodge, snapCut = (len, all = false) => { if (p.G) { cut = keepPose(); cutAll = all || cutAll && cutT < 1; cutL = cutAll ? Math.max(len, .16) : len; cutT = 0; } };
   if (swing && (act.was !== st.act || st.time < act.at - .03)) { act.seg = st.act === 6 && segs.length > 2 && st.big ? 2 : act.on || act.idle < 1.2 ? (act.seg + 1) % segs.length : 0; act.on = true; act.t = 0; act.idle = 0; act.dur = Math.max(.42, (st.pace || .7) * 1.06); eff.trail = []; eff.fired = false; eff.cast = 0; snapCut(.09); } act.was = swing ? st.act : 0; act.at = st.time; act.idle = (act.idle ?? 9) + dt;
   const seg = segs[act.seg % segs.length]; if (act.on) { act.t += dt; if (act.t >= act.dur || st.dodge) { act.on = false; snapCut(.2); } }
@@ -917,12 +919,14 @@ function satnik(dt, wind) { odev ||= new Vybava.Satnik(); if (odev.nastav(S.kusy
 /** Kůže pod zbrojí se nekreslí, jinak by při pohybu prosvítala. */
 function skryj() { const Z = odev.zakryto; zakryto = odev.sady.size ? 'ano' : ''; let t = sit.tri; if (Z) { const z = i => Z[i >> 3] >> (i & 7) & 1, o = []; for (let i = 0; i < t.length; i += 3) if (!(z(sit.pos[t[i]]) && z(sit.pos[t[i + 1]]) && z(sit.pos[t[i + 2]]))) o.push(t[i], t[i + 1], t[i + 2]); t = Uint32Array.from(o); } gl.bindVertexArray(body.v); body.idx ||= gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, body.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t, gl.DYNAMIC_DRAW); gl.bindVertexArray(null); body.cnt = t.length; }
 const zadniSlot = (y, z) => { const b = p.at.Spine2, q = p.G[b], r = v => Q.rot(q, v), T = p.tall; return M4.frame(p.point(b, [0, y * T, backAt(y * T) - z - (S.set ? .05 : 0)]), r([-1, 0, 0]), r([0, 1, 0]), r([0, 0, -1])); };
+/** Kuše na zádech leží naplocho, šikmo přes záda a lučištěm dolů. */
+const zadniKuse = () => { const b = p.at.Spine2, q = p.G[b], r = v => Q.rot(q, v), T = p.tall, z = v3.norm([.5, -.86, 0]), y = [0, 0, -1]; return M4.frame(p.point(b, [-.02 * T, .70 * T, backAt(.68 * T) - .06 - (S.set ? .05 : 0)]), r(v3.cross(y, z)), r(y), r(z)); };
 /** Zbraně z Blenderu: kde právě jsou a jak jsou napnuté nebo otevřené. */
 function vystroj(o) {
   const { w, A, t, fightNow, inHand, dt, show } = o, G2 = Q.rot, chest = p.G[p.at.Spine2]; kusy = []; const put = (jm, m, e) => { const a = Vybava.chci(jm); if (a) kusy.push({ a, m, ...e }); };
   if (w.kuse) {
     APP.list = []; APP.pull = 0; let frame = null; if (show && inHand) { const R = p.gripOf('Right'), L2 = p.gripOf('Left').at; let z = fightNow ? v3.norm(v3.sub(v3.add(L2, R.y, -.055), R.at)) : R.z; if (fightNow && t > .6 && t < 1.3) z = v3.norm([0, .05, 1]); kuseZ = kuseZ && dt ? v3.norm(v3.mix(kuseZ, z, 1 - Math.exp(-dt * 22))) : z; z = kuseZ; const y = v3.norm(v3.add([0, 1, 0], z, -z[1])), x = v3.cross(y, z); frame = M4.frame(R.at, x, y, z); } else kuseZ = null;
-    const nab = !fightNow || t < A.shoot || t > A.nabito, m = frame || zadniSlot(.70, .075), cock = nab ? 1 : Math.max(0, Math.min(1, (t - .74) / .22)); if (show) { put(w.mesh, m, { bend: .6 * cock, osa: 1, tet: cock }); if (fightNow && (t < A.shoot || t > A.sipka)) { const y = [m[8], m[9], m[10]], x = [m[0], m[1], m[2]]; put('sipka', M4.frame(at(m, [0, .0915, .045]), x, y, v3.cross(x, y))); eff.fired = false; } else if (fightNow && t >= A.shoot && t < .5 && !eff.fired) { eff.fired = true; eff.arrow = { at: at(m, [0, .0915, .38]), v: [m[8] * 34, m[9] * 34, m[10] * 34], x: [m[0], m[1], m[2]], t: 0, jm: 'sipka' }; } }
+    const nab = !fightNow || t < A.shoot || t > A.nabito, m = frame || zadniKuse(), cock = nab ? 1 : Math.max(0, Math.min(1, (t - .74) / .22)); if (show) { put(w.mesh, m, { bend: .6 * cock, osa: 1, tet: cock }); if (fightNow && (t < A.shoot || t > A.sipka)) { const y = [m[8], m[9], m[10]], x = [m[0], m[1], m[2]]; put('sipka', M4.frame(at(m, [0, .0915, .045]), x, y, v3.cross(x, y))); eff.fired = false; } else if (fightNow && t >= A.shoot && t < .5 && !eff.fired) { eff.fired = true; eff.arrow = { at: at(m, [0, .0915, .38]), v: [m[8] * 34, m[9] * 34, m[10] * 34], x: [m[0], m[1], m[2]], t: 0, jm: 'sipka' }; } }
     fight = { frame: null, on: fightNow, w, clip: o.clip, t, A }; return;
   }
   gear(o); for (const [k, m] of APP.list) { const jm = k === 'luk' ? w.vyb : k; put(jm, m, k === 'luk' ? { bend: APP.pull * .35, osa: 0, tet: 1 } : null); } APP.list = [];

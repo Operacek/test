@@ -37,7 +37,7 @@ impl World {
         let p = &self.planet;
         let mut r = Random::new(hash_of(cx, cz, self.seed.wrapping_add(5)));
         let (x0, z0) = (f64::from(cx) * CELL, f64::from(cz) * CELL);
-        let near = if p.island > 0.0 { [1e7, 1e7, 0.0] } else { self.station(x0 + 16.0, z0 + 16.0) };
+        let near = if p.island != 0.0 { [1e7, 1e7, 0.0] } else { self.station(x0 + 16.0, z0 + 16.0) };
         let lush = smooth(-0.35, 0.45, self.b.at(x0 / 260.0, z0 / 260.0));
         let mut list = Vec::new();
         let mut put = |r: &mut Random, kind: usize, ore: usize, small: f64, large: f64, tint: Color, slope: f64| {

@@ -50,6 +50,7 @@ impl World {
     /// Krajina bez zarovnaných ploch: pláně, kopce, jezera, stolové hory a občas horský hřeben.
     pub fn raw(&self, x: f64, z: f64) -> f64 {
         if self.planet.island > 0.0 { return self.island(x, z); }
+        if self.planet.island < 0.0 { return self.dungeon(x, z); }
         let (a, b, p) = (&self.a, &self.b, &self.planet);
         let c = a.fbm(x / 2300.0 + 0.37, z / 2300.0 + 0.11, 3) * 1.5;
         let wx = x + a.at(x / 260.0, z / 260.0 + 9.0) * 60.0;
@@ -68,6 +69,16 @@ impl World {
             }
         }
         h + a.fbm(x / 34.0, z / 34.0, 2) * 2.0
+    }
+
+    /// Dungeon: řada kruhových síní spojených chodbou, okolo skála. Počet síní je záporný `island`.
+    fn dungeon(&self, x: f64, z: f64) -> f64 {
+        use crate::rpg::{ROOM_SIZE, ROOM_STEP};
+        let last = -self.planet.island - 1.0;
+        let room = (-z / ROOM_STEP).round().clamp(0.0, last);
+        let hall = if z < 0.0 && z > -last * ROOM_STEP { x.abs() - 4.5 } else { 99.0 };
+        let d = (x.hypot(z + room * ROOM_STEP) - ROOM_SIZE).min(hall) + self.a.at(x / 7.0, z / 7.0) * 1.6;
+        8.0 + smooth(0.0, 4.0, d) * (17.0 + self.a.fbm(x / 15.0, z / 15.0, 3) * 12.0)
     }
 
     fn island(&self, x: f64, z: f64) -> f64 {
@@ -95,7 +106,7 @@ impl World {
     }
 
     pub fn height(&self, x: f64, z: f64) -> f64 {
-        let near = if self.planet.island > 0.0 { None } else { Some(self.station(x, z)) };
+        let near = if self.planet.island != 0.0 { None } else { Some(self.station(x, z)) };
         self.height_by(x, z, near)
     }
 
@@ -130,7 +141,7 @@ impl World {
         for j in 0..N {
             for i in 0..N {
                 let (x, z) = (x0 + (i as f64 - 1.0) * step, z0 + (j as f64 - 1.0) * step);
-                let near = if self.planet.island > 0.0 { None } else {
+                let near = if self.planet.island != 0.0 { None } else {
                     let key = ((x / STATION_CELL + 0.5).floor(), (z / STATION_CELL + 0.5).floor());
                     if known.map_or(true, |k| k.0 != key) { known = Some((key, self.station(x, z))); }
                     known.map(|k| k.1)

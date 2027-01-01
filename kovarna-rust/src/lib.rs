@@ -5,3 +5,4 @@ pub mod terrain;
 pub mod voxel;
 #[cfg(target_arch = "wasm32")]
 mod web;
+pub mod rpg;

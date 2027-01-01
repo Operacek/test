@@ -61,7 +61,7 @@ const Player = {
     const danger = w.p.lava && p.y < w.p.sea + .15 ? 40 : w.p.need > gear('suit') ? 5 : 0; if (danger) { p.hp -= danger * dt; if (p.hp <= 0 || Game.time - (p.warned ?? -9) > 7) { p.warned = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0) this.hurt(p, 0); if (danger < 9) UI.message(`Tady ti nestačí skafandr. Potřebuješ ${ITEMS['suit' + w.p.need].name.toLowerCase()}.`, 'bad'); } }
     if (!danger && (!p.hurtAt || Game.time - p.hurtAt > 6)) p.hp = Math.min(100, p.hp + dt * 4);
   },
-  hurt(p, n) { if (Game.world.p.isTown) return; p.hp -= n * (1 - up('suit') * .1); p.hurtAt = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0) { const w = Game.world, s = w.p.isLone ? { x: -9, z: 6, y: w.height(0, 6) } : w.stationNear(p.x, p.z); Object.assign(p, { hp: 100, x: s.x + 9, z: s.z, y: s.y + 1, vx: 0, vy: 0, vz: 0 }); UI.message(w.p.isLone ? 'Ztratil jsi vědomí. Probudil ses uprostřed ostrova.' : 'Ztratil jsi vědomí. Probudil ses u nejbližší stanice.', 'bad'); } },
+  hurt(p, n) { if (Game.world.p.isTown) return; p.hp -= n * (1 - up('suit') * .1); p.hurtAt = Game.time; Gfx.hurt = 1; Sound.play('hurt'); if (p.hp <= 0 && !(Hero.isOn && isFight(Game.world))) { const w = Game.world, s = w.p.isLone ? { x: -9, z: 6, y: w.height(0, 6) } : w.stationNear(p.x, p.z); Object.assign(p, { hp: 100, x: s.x + 9, z: s.z, y: s.y + 1, vx: 0, vy: 0, vz: 0 }); UI.message(w.p.isLone ? 'Ztratil jsi vědomí. Probudil ses uprostřed ostrova.' : 'Ztratil jsi vědomí. Probudil ses u nejbližší stanice.', 'bad'); } },
   eye: p => [p.x, p.y + EYE + Math.abs(Math.sin(p.ph)) * .055 * (p.bob || 0), p.z],
   dir: p => { const c = Math.cos(p.pitch); return [-Math.sin(p.yaw) * c, Math.sin(p.pitch), -Math.cos(p.yaw) * c]; },
 };
@@ -95,7 +95,7 @@ const Mining = {
     if (best) { best.p = [0, 1, 2].map(i => eye[i] + d[i] * best.d); best.dir = d; }
     return best;
   },
-  canDig(w, c, r) { if (w.p.isTown) return false; if (w.p.isIsland && c[1] + r > BASE - 3.2 && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => Home.covers(c[0] + a, c[2] + b))) { if (!this.saidHome) { this.saidHome = 1; setTimeout(() => { this.saidHome = 0; }, 6000); UI.message('Přímo pod stavbou držíš základy. Kopat jde vedle, nebo aspoň tři metry pod ní.', 'bad'); } return false; } const s = w.stationNear(c[0], c[2]), ok = Math.hypot(c[0] - s.x, c[2] - s.z) > 16 + r; if (!ok && !this.said) { this.said = 1; UI.message('Půda těsně u stanice je chráněná, kousek dál můžeš kopat kamkoli.', 'bad'); } return ok; },
+  canDig(w, c, r) { if (!w.p.isIsland && !this.anywhere) return false; if (w.p.isIsland && c[1] + r > BASE - 3.2 && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([a, b]) => Home.covers(c[0] + a, c[2] + b))) { if (!this.saidHome) { this.saidHome = 1; setTimeout(() => { this.saidHome = 0; }, 6000); UI.message('Přímo pod stavbou držíš základy. Kopat jde vedle, nebo aspoň tři metry pod ní.', 'bad'); } return false; } const s = w.stationNear(c[0], c[2]), ok = Math.hypot(c[0] - s.x, c[2] - s.z) > 16 + r; if (!ok && !this.said) { this.said = 1; UI.message('Půda těsně u stanice je chráněná, kousek dál můžeš kopat kamkoli.', 'bad'); } return ok; },
   /** Přidá zeminu z batohu. */
   fill(w, p, hit, dt) {
     if (!hit || hit.kind !== 'ground') return false;

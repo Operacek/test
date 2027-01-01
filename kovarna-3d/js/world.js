@@ -3,8 +3,8 @@
 const WORLDS = {
   vesna: {
     name: 'Vesna', kind: 'Živý svět', g: 1, sea: 0, hill: 1, peak: 1, mesa: 34, day: 1200,
-    sky: ['#2a62a8', '#bcd0dc'], fog: .00030, sun: [3.3, 3.0, 2.55], water: '#1f6f80',
-    grass: ['#4a6a30', '#7f8f45'], soil: '#7a5a40', rock: ['#7c726a', '#a09488'], sand: '#cdb48c', snow: '#eef2f6', leaf: ['#4d7a34', '#7f8f38', '#a8622e'], trunk: '#6a5242',
+    sky: ['#3d719c', '#cbd5d2'], fog: .00034, sun: [3.5, 3.0, 2.3], water: '#1f5f6a',
+    grass: ['#3c5630', '#6f7a46'], soil: '#6a5240', rock: ['#7c726a', '#a09488'], sand: '#cdb48c', snow: '#eef2f6', leaf: ['#4d7a34', '#7f8f38', '#a8622e'], trunk: '#6a5242',
     flora: [['shroom', .22, .8, 2.2], ['tree', .34, .8, 1.9], ['palm', .14, .8, 1.5], ['bush', .8, .6, 1.3], ['rock', .5, .5, 2.4]],
     ores: [['ore_cu', 1], ['ore_fe', 1], ['coal', 1], ['ore_sn', .6], ['quartz', .35]],
   },
@@ -87,6 +87,8 @@ class World {
     if (p.ores.length && r() < .30) { const all = p.ores.reduce((q, o) => q + o[1], 0); let v = r() * all; const ore = p.ores.find(o => (v -= o[1]) <= 0) || p.ores[0]; for (let i = 0; i < 1 + Math.floor(r() * 2); i++) put('ore', .8, 1.7, { tint: linear(ORE_LOOK[ore[0]]), item: ore[0], slope: .55, glow: .12 }); }
     return list;
   }
+  /** Odstín kusu. Listí stromů má vlastní barvu z fotky, planeta ji jen posune. */
+  tintOf(o) { if (o.look) return o.look; if (!['tree', 'fir', 'bush', 'herb', 'rock'].includes(o.model)) return o.tint; const top = Math.max(...o.tint) || 1, k = this.key === 'vesna' || this.p.isLone ? .3 : o.model === 'rock' ? .6 : .8; return o.look = mix3(W, o.tint.map(v => v / top * 1.15), k); }
   isGone(o) { if (this.p.covers?.(o.x, o.z, .6 * o.s) || (this.p.isIsland && !Home.data.set.trees)) return true; return this.gone.has(o.cell + ':' + o.i); }
   /** Věci v okolí bodu. */
   *near(x, z, r) { for (let j = Math.floor((z - r) / CELL); j <= (z + r) / CELL; j++) for (let i = Math.floor((x - r) / CELL); i <= (x + r) / CELL; i++) for (const o of this.cell(i, j).list) if (!this.isGone(o) && Math.hypot(o.x - x, o.z - z) < r + o.s * 2) yield o; }

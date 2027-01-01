@@ -53,7 +53,7 @@ Object.assign(PIECES, {
   rocket: { cat: 'fun', name: 'Model rakety', text: 'Odměna za 300 splněných cílů.', cost: { in_fe: 30, glass: 8 }, need: 300, free: 1, box: one(.6, 1.7, .6) },
 });
 
-/** Povrchy dílů. m materiál grafiky, t odstín, price [kredity, prach] */
+/** Povrchy dílů. m materiál grafiky, t odstín, price [zlato, prach] */
 const FINISHES = [
   { k: 'plain', name: 'Původní', m: 0, t: [1, 1, 1], price: null }, { k: 'plank', name: 'Prkna', m: 12, t: [.42, .27, .15], price: [300, 2] }, { k: 'stone', name: 'Kámen', m: 7, t: [.4, .38, .36], price: [300, 2] }, { k: 'log', name: 'Kůra', m: 6, t: [.34, .24, .16], price: [500, 3] },
   { k: 'steel', name: 'Ocel', m: 9, t: [.8, .85, .92], price: [900, 5] }, { k: 'white', name: 'Bílý lak', m: 13, t: [.9, .9, .88], price: [900, 5] }, { k: 'red', name: 'Červený lak', m: 13, t: [.62, .05, .04], price: [1200, 6] }, { k: 'blue', name: 'Modrý lak', m: 13, t: [.05, .16, .5], price: [1200, 6] },

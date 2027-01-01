@@ -13,7 +13,7 @@ const Rust = {
   /** Připraví jádro pro svět. @returns jestli pro něj počítá Rust */
   use(w) {
     if (!this.core || w.isJs || w.p.isTown || w.edits.size) return false;
-    const size = w.p.isIsland ? Home.radius : 0; if (w.rid && w.rsize === size) return true;
+    const size = w.p.isIsland ? Home.radius : w.p.isDungeon ? -w.p.rooms : 0; if (w.rid && w.rsize === size) return true;
     if (w.rid) { this.old?.unregister(w); this.core.world_free(w.rid); }
     const p = w.p, l = w.look, flat = [size, p.sea, p.hill, p.peak, p.mesa || 0, ...l.grass[0], ...l.grass[1], ...l.soil, ...l.rock[0], ...l.rock[1], ...l.sand, ...l.snow, l.leaf.length, 0, 0, ...l.leaf.flat(), p.ores.length, ...p.ores.flatMap(([k, n]) => [...linear(ORE_LOOK[k]), n]), p.flora.length, ...p.flora.flatMap(([m, n, a, b]) => [n, a, b, STONES[m] ? 1 : 0])];
     const at = this.core.setup(); new Float64Array(this.core.memory.buffer, at, 256).fill(0).set(flat); // nejdřív adresa: volání může paměť zvětšit

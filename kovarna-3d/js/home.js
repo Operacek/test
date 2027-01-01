@@ -2,7 +2,7 @@
 /**
  * Osobní ostrov: malý svět jen pro jednoho hráče. Staví se na něm z dílů, kupují se naleziště rud,
  * rozšíření a vylepšení. Naleziště a dílna pracují, i když je hráč jinde.
- * Platí se kredity, nebo hvězdným prachem. Prach se zatím jen získává hrou, platby nejsou zapojené.
+ * Platí se zlato, nebo hvězdným prachem. Prach se zatím jen získává hrou, platby nejsou zapojené.
  */
 const ISLAND = { sizes: [34, 46, 60, 78, 100], slots: [2, 3, 5, 7, 10], price: [0, 1500, 5000, 15000, 40000], dust: [0, 10, 25, 60, 120] };
 const UPGRADES = {
@@ -12,7 +12,7 @@ const UPGRADES = {
   shop: { name: 'Rychlejší dílna', text: 'Každý stupeň zrychlí tavení a výrobu o třetinu.', price: [600, 2500, 8000], dust: [5, 15, 40] },
 };
 /** Poloměr kopání podle úrovně: nejmenší a největší. Základní je právě tak široký, aby se tunelem dalo projít. */
-const BEAM = [[1.1, 1.1], [.8, 1.7], [.8, 2.5], [.8, 3.6]], brushOf = p => clamp(p.brush || BEAM[up('beam')][0], ...BEAM[up('beam')]);
+const BEAM = [[1.1, 1.1], [.8, 1.7], [.8, 2.5], [.8, 3.6]], brushOf = p => clamp(p.brush || 1.1, ...BEAM[3]);
 const STORE = [500, 1500, 5000, 20000], GRID = 4, FLOOR = 3.3, BASE = 8;
 /** Stavební díly. box: [střed x, y, z, půlšířky x, y, z] v metrech, než se díl otočí. */
 const PIECES = {
@@ -48,12 +48,13 @@ const Home = {
   has(bag, n = 1) { const p = Game.player.inv, s = this.data.store; return Object.entries(bag).every(([k, c]) => (p[k] || 0) + (s[k] || 0) >= c * n); },
   take(bag, n = 1) { for (const [k, c] of Object.entries(bag)) { let left = c * n; const a = Math.min(left, this.data.store[k] || 0); if (a) this.put(k, -a); left -= a; if (left) put(Game.player.inv, k, -left); } },
   /** Má hráč dost? Když ne, řekne mu, kolik chybí. */
-  afford(price, dust, how) { const p = Game.player, lack = how === 'dust' ? dust - this.data.dust : price - p.credits; if (lack > 0) UI.message(how === 'dust' ? `Chybí ti ${lack} hvězdného prachu.` : `Chybí ti ${money(Math.ceil(lack))} kreditů.`, 'bad'); return lack <= 0; },
-  /** Zaplatí kredity nebo prachem. */
+  afford(price, dust, how) { const p = Game.player, lack = how === 'dust' ? dust - this.data.dust : price - p.credits; if (lack > 0) UI.message(how === 'dust' ? `Chybí ti ${lack} hvězdného prachu.` : `Chybí ti ${money(Math.ceil(lack))} zlata.`, 'bad'); return lack <= 0; },
+  /** Zaplatí zlato nebo prachem. */
   pay(price, dust, how) { if (!this.afford(price, dust, how)) return false; if (how === 'dust') this.data.dust -= dust; else Game.player.credits -= price; Sound.play('quest'); return true; },
   expand(how) { const d = this.data, n = d.level + 1; if (n >= ISLAND.sizes.length || !this.pay(ISLAND.price[n], ISLAND.dust[n], how)) return; d.level = n; const w = Game.worlds.home; w.cells.clear(); w.tiles.clear(); w.dugIn.clear(); w.turn = (w.turn || 0) + 1; if (this.isHere) { Gfx.clearWorld(); Gfx.ready(w, Player.eye(Game.player)); } UI.message(`Ostrov se rozrostl na průměr ${this.radius * 2} metrů.`, 'good'); Save.now(); },
-  upgrade(k, how) { const d = this.data, n = up(k), u = UPGRADES[k]; if (n >= u.price.length || !this.pay(u.price[n], u.dust[n], how)) return; d.up[k] = n + 1; UI.message(`${u.name}: stupeň ${d.up[k] + 1}.`, 'good'); },
-  minePrice: k => { const r = ITEMS[k].rare ?? 0; return [[300, 2], [500, 3], [1200, 7], [3000, 15], [8000, 35], [20000, 80]][r]; },
+  /** Vylepšení se vyrábí z materiálu v dílně. */
+  upgrade(k) { const u = UPGRADES[k], n = up(k), c = u.cost[n]; if (!c) return; if (!this.hasPiece('workshop')) return UI.message('Vylepšení se vyrábí v dílně. Postav ji na ostrově.', 'bad'); if (!this.has(c)) return UI.message('Na tohle vylepšení ti chybí materiál.', 'bad'); this.take(c); this.raise(k); },
+  raise(k) { const n = this.data.up[k] = up(k) + 1; Game.made.crafted = (Game.made.crafted || 0) + 3; Sound.play('quest'); UI.message(`${UPGRADES[k].name}: stupeň ${n}.`, 'good'); },  minePrice: k => { const r = ITEMS[k].rare ?? 0; return [[300, 2], [500, 3], [1200, 7], [3000, 15], [8000, 35], [20000, 80]][r]; },
   rate(m) { return [12, 24, 48][m.level] * (rarity(m.k)?.[2] || 1) * (1 + up('drill') * .25); },
   /** Koupě naleziště: hráč dostane průhledný náhled a sám ukáže, kam ho chce. Platí se až při postavení. */
   buyMine(k, how) { const d = this.data, [a, b] = this.minePrice(k); if (d.mines.length >= ISLAND.slots[d.level]) return UI.message('Na ostrově už není místo. Nejdřív ho rozšiř.', 'bad'); if (!this.afford(a, b, how)) return; Game.plan = { k: 'mine', ore: k, how, r: 0 }; if (UI.page) UI.close(); UI.message('Ukaž, kam naleziště postavit, a klikni.'); },
@@ -62,7 +63,7 @@ const Home = {
     const d = this.data, q = Game.plan, why = this.canPlace(s); if (why) return UI.message(why + '.', 'bad');
     if (q.move) { this.regrow(q.move); Object.assign(q.move, { x: s.x, z: s.z }); } else { const [a, b] = this.minePrice(q.ore); if (d.mines.length >= ISLAND.slots[d.level] || !this.pay(a, b, q.how)) return; d.mines.push({ k: q.ore, level: 0, x: s.x, z: s.z, t: 0 }); UI.message(`Nové naleziště: ${nameOf(q.ore).toLowerCase()}. Těží samo do skladu ostrova.`, 'good'); }
     this.regrow(s); Game.plan = null; Sound.play('land'); Parts.burst([s.x, s.y + .5, s.z], 24, linear(ORE_LOOK[q.ore] || '#b09a88'), 4);
-  },  raiseMine(i, how) { const m = this.data.mines[i]; if (!m || m.level > 1) return; const [a, b] = this.minePrice(m.k); if (this.pay(a * (m.level + 2), b * (m.level + 2), how)) m.level++; },
+  },  raiseMine(i) { const m = this.data.mines[i], c = m && MINE_UPS[m.level]; if (!c) return; if (!this.has(c)) return UI.message('Na vylepšení naleziště ti chybí materiál.', 'bad'); this.take(c); m.level++; Sound.play('quest'); },
 
   // ---------- Čas ----------
   step(dt) {
@@ -147,9 +148,9 @@ const Home = {
   /** Kurz na planetu se platí jednou, potom tam létáš zdarma. */
   course(k) { const c = WORLDS[k].course, d = this.data; if (!c || d.course[k]) return true; if (!this.has(c)) { UI.message('Na kurz ti chybí palivo nebo díly. Vyrobíš je v dílně, nebo koupíš ve městě.', 'bad'); return false; } this.take(c); d.course[k] = 1; UI.message(`Kurz na planetu ${WORLDS[k].name} je zapsaný.`, 'good'); return true; },
   async travel(to = this.isHere ? Game.planet || 'vesna' : 'home') {
-    const from = Game.world.key; if (this.isBusy || !Game.isRunning || to === from) return; const p = Game.player; if (p.hurtAt && Game.time - p.hurtAt < 4) return UI.message('Těsně po zranění se přenést nejde.', 'bad');
+    const from = Game.world.key; if (this.isBusy || !Game.isRunning || to === from) return; const range = WORLDS[to].range; if (range && Hero.isOn && Hero.v.level < range[0] - 3) return UI.message(`Na to potřebuješ úroveň ${range[0] - 3}.`, 'bad'); const p = Game.player; if (p.hurtAt && Game.time - p.hurtAt < 4) return UI.message('Těsně po zranění se přenést nejde.', 'bad');
     this.isBusy = true; Game.spots[from] = [p.x, p.y, p.z, p.yaw]; Game.ghost = Game.plan = Game.piece = null; Sound.play('warp'); $('warp').className = 'on'; await new Promise(r => setTimeout(r, 450));
-    const w = Game.world = Game.worlds[to] ||= new World(to, to === 'town' ? TOWN_SEED : Game.worlds.vesna.seed + 5 + 100 * Math.max(0, PLANET_KEYS.indexOf(to))); Gfx.clearWorld(); Life.list = []; const s = to === 'town' ? Town.ARRIVE : (to === 'home' && this.data.set.spawn) || Game.spots[to] || (w.p.isLone ? [0, w.height(0, 6) + .2, 6, 0] : [20, w.height(20, 14) + .2, 14, -2.1]); if (!w.p.isLone) Game.planet = to; p.ride = false; Object.assign(p, { x: s[0], y: Math.max(s[1], w.isDug(s[0], s[2]) ? s[1] : w.height(s[0], s[2])), z: s[2], yaw: s[3], vx: 0, vy: 0, vz: 0 }); Game.old = null; p.sky = 1;
-    await Gfx.ready(w, Player.eye(p)); $('warp').className = ''; this.isBusy = false; UI.message(({ home: 'Tohle je tvůj ostrov. B staví, O otevře správu, H tě přenese jinam.', town: 'Vítej v Obchodním městě. Přijdeš-li k někomu blíž, promluvíš si s ním klávesou E.', })[to] || `Planeta ${w.p.name}. ${w.p.text || ''}`, 'good'); if (to !== 'vesna') Game.made[to] = 1; Weather.now = 0; Game.made.trip = (Game.made.trip || 0) + 1; Save.now();
+    const w = Game.world = Game.worlds[to] ||= new World(to, WORLDS[to].seed ? WORLDS[to].seed : to === 'town' ? TOWN_SEED : Game.worlds.vesna.seed + 5 + 100 * Math.max(0, PLANET_KEYS.indexOf(to))); Gfx.clearWorld(); Life.list = []; const s = to === 'town' ? Town.ARRIVE : (to === 'home' && this.data.set.spawn) || (to === 'home' ? Game.spots[to] : null) || (w.p.isLone ? [0, w.height(0, 6) + .2, 6, 0] : [20, w.height(20, 14) + .2, 14, -2.1]); if (!w.p.isLone) Game.planet = to; p.ride = false; Object.assign(p, { x: s[0], y: Math.max(s[1], w.isDug(s[0], s[2]) ? s[1] : w.height(s[0], s[2])), z: s[2], yaw: s[3], vx: 0, vy: 0, vz: 0 }); Game.old = null; p.sky = 1; p.push = null; Hero.enter(w);
+    await Gfx.ready(w, Player.eye(p)); $('warp').className = ''; this.isBusy = false; UI.message(({ home: 'Tohle je tvůj ostrov. B staví, O otevře správu, H tě přenese jinam.', town: 'Vítej v Obchodním městě. Přijdeš-li k někomu blíž, promluvíš si s ním klávesou E.', })[to] || `Planeta ${w.p.name}. ${w.p.text || ''}`, 'good'); if (to !== 'vesna' && !w.p.isDungeon) Game.made[to] = 1; Weather.now = 0; Game.made.trip = (Game.made.trip || 0) + 1; Save.now();
   },
 };

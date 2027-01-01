@@ -11,3 +11,5 @@ target/
 node_modules/
 *.zip
 .env
+kovarna-3d/tools/src-models/
+kovarna-3d/tools/src-textures/

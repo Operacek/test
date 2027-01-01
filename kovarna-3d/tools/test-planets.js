@@ -1,6 +1,6 @@
 // Planety, výstroj, vraky, dovednosti, vznášedlo, mazlíček a počasí. Bez kreslení.
 { const e0=console.error; console.error=(...a)=>{ say('CHYBA HRY '+a.join(' ').slice(0,300)); e0(...a); }; }
-while(!Game.isReady) await slp(50); window.requestAnimationFrame=()=>0; await slp(100); Main.isSure=true; await Main.fresh(); const p=Game.player; let bad=0; const ok=async(n,v,m='')=>{if(!v)bad++;await say((v?'OK    ':'CHYBA ')+n+' '+m)}, D=Home.data;
+while(!Game.isReady) await slp(50); window.requestAnimationFrame=()=>0; await slp(100); Main.isSure=true; await Main.fresh(); if(UI.page) UI.close(); const p=Game.player; let bad=0; const ok=async(n,v,m='')=>{if(!v)bad++;await say((v?'OK    ':'CHYBA ')+n+' '+m)}, D=Home.data;
 Gfx.render=()=>{for(const k in Gfx.live)Gfx.live[k].n=0;Gfx.fxN=0}; Gfx.ready=async()=>{}; const step=(s,k={})=>{for(let i=0;i<s*60;i++){Game.keys=k;Game.step(1/60);}Game.keys={}};
 await ok('bez paliva se neleti',!Home.course('selen')); for(const k in ITEMS) p.inv[k]=300; await ok('kurz se zaplati jednou',Home.course('selen')&&p.inv.fuel===290&&Home.course('selen')&&p.inv.fuel===290);
 { const r=Home.recipes('workshop').filter(q=>GEAR.some(g=>q.out[g])); await ok('vystroj jde vyrobit',r.length===GEAR.length&&r.every(q=>Goals.can(q)),r.map(q=>q.id).join()); D.builds.push({k:'workshop',x:0,y:8,z:0,r:0}); Home.job('suit2',1); for(let i=0;i<60*30;i++) Home.step(1/60); await ok('skafandr II si rovnou oblece',gear('suit')===2); }

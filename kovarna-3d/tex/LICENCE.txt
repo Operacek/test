@@ -1,2 +1,27 @@
 Textury: Poly Haven (polyhaven.com), licence CC0. Pouzite sady: leafy_grass, forest_ground_04, brown_mud_03, rock_face_03, coast_sand_01, snow_02, bark_brown_02, rock_boulder_dry, concrete_wall_007, metal_plate_02, wood_planks_grey.
 Modely v art/models.js a textury v mod/: Poly Haven, licence CC0. Seznam je v ASSETS.md.
+
+Zvirata v art/living.js: Fur Loop (github.com/offbyone1/fur-loop), licence CC0.
+Lide v art/living.js: VALID (github.com/c-frame/valid-avatars-glb), licence MIT:
+
+MIT License
+
+Copyright (c) 2022 Tiffany Do
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

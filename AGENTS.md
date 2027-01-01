@@ -1,0 +1,82 @@
+# Pokyny pro vývojáře a AI
+
+Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednoduše.
+
+## Co autor chce
+
+- Realistický vzhled ve full HD, pocit otevřeného světa jako No Man's Sky, později MMO s ekonomikou jako EVE Online.
+- Každý hráč má vlastní ostrov, kam nikdo cizí nesmí, pokud ho hráč nepozve. Obchodní město je společné.
+- Mikrotransakce hlavně kosmetické, s malými výhodami. Platby zapojené nejsou, hvězdný prach se získává jen hraním.
+- Cílový jazyk je Rust, aby hra šla vydat jako program pro Windows. Převádí se postupně a webová verze musí pořád fungovat.
+- **Aplikaci pro Windows nesestavuj, dokud si o ni autor neřekne.**
+- Autorův notebook padal do modré obrazovky. Testy a náhledy proto kresli jen procesorem (výchozí chování `page.ps1`, bez `-Gpu`).
+
+## Soubory 3D hry (`kovarna-3d/js`)
+
+Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
+
+| Soubor | Obsah |
+|---|---|
+| `core.js` | Matematika, šum, náhoda ze semínka |
+| `data.js` | Předměty, recepty a vzácnost, společné s 2D hrou |
+| `world.js` | Výška krajiny, osady, rostliny. Vše ze semínka, ukládají se jen změny |
+| `voxel.js` | Kopání: čtverce 16 × 16 m, které se při prvním kopnutí převedou na objem |
+| `models.js` | Modely skládané z jednoduchých těles |
+| `rust.js`, `core-wasm.js` | Napojení jádra v Rustu. `core-wasm.js` je vygenerovaný |
+| `render.js` | Celé vykreslování a shadery |
+| `sim.js` | Pohyb, nárazy, těžba |
+| `life.js` | Zvířata a skener |
+| `home.js` | Ostrov: stavba, naleziště, výroba, přenos mezi světy |
+| `pieces.js` | Obsah ostrova: díly, povrchy, vylepšení a jejich modely |
+| `skins.js` | Vzhledy výstroje a obrázky dílů do nabídek |
+| `market.js` | Ceny, příkazy, aukce, zakázky |
+| `goals.js` | Cíle, skládají se samy z obsahu hry |
+| `town.js` | Obchodní město, obchodníci, atrakce |
+| `ui.js`, `pages.js` | Ukazatele, batoh, menu a velké nabídky |
+| `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
+
+## Jak přidat obsah
+
+- **Stavební díl:** řádek v `PIECES` a model `b_<klíč>` v `pieces.js`. Nabídka, obrázek i deset cílů vzniknou samy.
+- **Povrch:** řádek ve `FINISHES`. Čísla materiálů: 6 kůra, 7 balvan, 8 beton, 9 kov, 10 látka a srst, 11 list, 12 prkna, 13 lak, 14 zlato.
+- **Recept nebo předmět:** `RECIPE` a `ITEMS` v `data.js`. Cena na trhu se spočítá ze surovin.
+- **Obchodník nebo atrakce:** `TRADERS` nebo `Town.init()` a metoda se jménem v `act`.
+
+## Na co si dát pozor
+
+- Krajina v `world.js`, `voxel.js` a v Rustu musí dávat **stejné výsledky**. Změníš-li jedno, změň i druhé a pusť `test-rust.js`.
+- Pořadí a počet náhodných čísel v `World.grow` neměň, čísla vytěžených věcí jsou v uložených hrách.
+- Nové pole v uložení přidej do `Home.fresh()`, staré hry ho pak dostanou samy přes `Home.load()`.
+- Vrchol modelu má 14 čísel: poloha 3, směr 3, barva 3, odstín + 2 × materiál, záře, vlání, fáze nohy, kov.
+- Paměť jádra se může zvětšit. Nejdřív si vezmi adresu, teprve potom sáhni na `memory.buffer`.
+- `data:` obrázky v nabídkách obsahují náhodný text. Při hledání slova `NaN` je nejdřív odstraň.
+
+## Testy
+
+Potřebují jen Microsoft Edge ve Windows. Každý běží do minuty a končí řádkem `VSE PROSLO`.
+
+```powershell
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test.js -Pre 'window.PART=1;'
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test.js -Pre 'window.PART=2;'
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-town.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-warp.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
+```
+
+## Rust
+
+```powershell
+rustup target add wasm32-unknown-unknown
+cargo test --release --manifest-path kovarna-rust\Cargo.toml
+kovarna-rust\web.ps1
+```
+
+`web.ps1` přeloží jádro a vloží ho do `kovarna-3d/js/core-wasm.js`. Když se WebAssembly nespustí, hra počítá dál v JavaScriptu.
+
+## Co zbývá
+
+1. Herní server: společné Obchodní město, zvaní na ostrov, skupiny a práva. Dnes ve městě obchodují jen postavy řízené hrou.
+2. Převést do Rustu pohyb, ostrov, zvířata a nakonec grafiku.
+3. Dovednosti, další planety a suroviny z 2D verze.
+4. Opravdové modely postav, zvířat a rostlin místo skládaných, viz `ASSETS.md`.
+5. Plynulost na skutečné grafické kartě nikdo neměřil, testy kreslí procesor.

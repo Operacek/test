@@ -1,0 +1,13 @@
+# V teto slozce lezi i jine projekty. Do repozitare patri jen Kovarna hvezd.
+/*
+!/.gitignore
+!/.github/
+!/AGENTS.md
+!/ASSETS.md
+!/kovarna-3d/
+!/kovarna-hvezd/
+!/kovarna-rust/
+target/
+node_modules/
+*.zip
+.env

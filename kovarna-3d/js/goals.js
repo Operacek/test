@@ -1,0 +1,37 @@
+'use strict';
+/**
+ * Cíle: každá řada sleduje jedno číslo a má několik stupňů. Každý stupeň je jeden cíl s odměnou.
+ * Všechny jdou splnit tím, co ve hře opravdu je. Seznam se skládá sám z dílů, surovin a vylepšení.
+ */
+const Goals = {
+  lines: [], total: 0,
+  /** Věci, které si hráč dokáže opatřit: suroviny planety, stroje ostrova a všechno, co se z nich dá vyrobit. */
+  reachable() { const have = new Set(['rubble', 'sand', 'clay', 'biomass', 'spore', ...WORLDS.vesna.ores.map(o => o[0]), ...IMPORTS, ...Object.values(PIECES).flatMap(p => Object.keys(p.makes || {}))]), all = [...Home.recipes('furnace'), ...Home.recipes('workshop')]; for (let grew = true; grew;) { grew = false; for (const r of all) if (Object.keys(r.in).every(k => have.has(k))) for (const k in r.out) if (!have.has(k)) { have.add(k); grew = true; } } return [...have].filter(k => ITEMS[k]); },
+  init() {
+    const L = this.lines = [], made = k => Game.made[k] || 0, add = (group, id, name, icon, at, list, unit = '') => L.push({ group, id, name, icon, at, list, unit });
+    const many = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000, 35000, 50000, 75000, 100000], few = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000], put = [1, 3, 5, 10, 25, 50, 75, 100, 150, 200], raw = new Set(['rubble', 'sand', 'clay', 'biomass', 'spore', 'water', ...IMPORTS, ...WORLDS.vesna.ores.map(o => o[0])]);
+    for (const k of this.reachable()) if (raw.has(k)) add('dig', 'i_' + k, `Získej: ${nameOf(k).toLowerCase()}`, k, () => made(k), many); else add('make', 'i_' + k, `Vyrob: ${nameOf(k).toLowerCase()}`, k, () => made(k), few);
+    for (const k in PIECES) if (PIECES[k].cat) add('build', 'b_' + k, `Postav: ${PIECES[k].name.toLowerCase()}`, null, () => made('b_' + k), put);
+    for (const f of FINISHES.slice(1)) add('build', 'f_' + f.k, `Použij povrch ${f.name.toLowerCase()}`, null, () => made('f_' + f.k), put);
+    for (const k in UPGRADES) add('isle', 'u_' + k, `${UPGRADES[k].name}`, null, () => up(k), UPGRADES[k].price.map((_, i) => i + 1), 'stupeň');
+    add('isle', 'size', 'Rozšiř ostrov', null, () => Home.data.level, [1, 2, 3, 4], 'stupeň'); add('isle', 'mines', 'Měj naleziště', null, () => Home.data.mines.length, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); add('isle', 'mineup', 'Vylepši naleziště', null, () => Home.data.mines.reduce((s, m) => s + m.level, 0), [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 20]); add('isle', 'placed', 'Polož dílů celkem', null, () => made('placed'), [8, 20, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000, 3000, 5000]);
+    add('go', 'walk', 'Ujdi', null, () => Game.player.walked, [500, 1000, 2500, 5000, 10000, 15000, 20000, 30000, 42195, 60000, 80000, 100000, 150000, 200000], 'm'); add('go', 'high', 'Vyleť nad zem', null, () => made('high'), [12, 15, 20, 25, 30, 35, 40, 50, 60], 'm'); add('go', 'deep', 'Dostaň se pod povrch', null, () => made('deep'), [5, 10, 20, 30, 40, 50, 75, 100, 150, 200, 300], 'm'); add('go', 'far', 'Vzdal se od přistání', null, () => made('far'), [200, 500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000], 'm'); add('go', 'jump', 'Vyskoč', null, () => made('jump'), [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000], ''); add('go', 'jet', 'Leť na tryskách', null, () => made('jet'), [10, 30, 60, 120, 300, 600, 1200, 2400, 3600], 's'); add('go', 'time', 'Hraj', null, () => made('time') / 60, [10, 30, 60, 120, 180, 300, 480, 600, 900, 1200, 1800, 3000], 'min');
+    add('go', 'scan', 'Zapiš do katalogu', null, () => Object.keys(Game.catalog).length, [1, 3, 5, 8, 10, 12, 15, 18, 20, 25]); add('go', 'town', 'Naskenuj osady', null, () => Object.keys(Game.catalog).filter(k => k.startsWith('st:')).length, [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50]); add('go', 'trip', 'Přenes se mezi světy', null, () => made('trip'), [1, 5, 10, 25, 50, 100, 200, 300, 500], '');
+    add('dig', 'dug', 'Odvrtej zeminu', 'rubble', () => made('dug'), [300, 1000, 2500, 5000, 10000, 20000, 40000, 75000, 100000, 200000, 300000, 500000], 'm³'); add('dig', 'cut', 'Vytěž stromy, kameny a žíly', 'biomass', () => made('cut'), [5, 20, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000, 3000, 5000]); add('dig', 'fill', 'Přidej zeminu', 'clay', () => made('fill'), [10, 50, 200, 500, 1000, 2500, 5000, 10000], 'm³');
+    add('trade', 'earned', 'Vydělej kredity', null, () => made('earned'), [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 750000, 1000000, 2500000], 'kr'); add('trade', 'sold', 'Prodej na trhu', null, () => made('sold'), many.slice(0, 12)); add('trade', 'bought', 'Nakup na trhu', null, () => made('bought'), many.slice(0, 12)); add('trade', 'orders', 'Zadej obchodní příkazy', null, () => made('orders'), [1, 5, 10, 25, 50, 100, 200, 300]); add('trade', 'deals', 'Splň zakázky', null, () => made('deals'), [1, 3, 5, 10, 20, 35, 50, 75, 100, 150, 200]); add('trade', 'won', 'Vyhraj aukci', null, () => made('won'), [1, 2, 3, 5, 10, 15, 25, 40, 60, 100]); add('trade', 'auctioned', 'Prodej v aukci', null, () => made('auctioned'), [1, 2, 5, 10, 20, 35, 50, 100]);
+    for (const [k, name, list] of [['quack', 'Zakvákej s kachnou', [1, 10, 50, 100, 250, 500, 1000]], ['cannon', 'Nech se vystřelit z děla', [1, 5, 10, 25, 50, 100, 200]], ['bounce', 'Odraz se od trampolíny', [5, 25, 100, 250, 500, 1000, 2500]], ['wish', 'Hoď minci do fontány', [1, 5, 10, 25, 50, 100, 250]], ['song', 'Přepni písničku', [1, 5, 10, 25, 50, 100]], ['spin', 'Zatoč kolem štěstí', [1, 3, 5, 10, 20, 40, 75]], ['talk', 'Popovídej si s obchodníky', [1, 5, 10, 25, 50, 100, 200]], ['dance', 'Zatancuj si s robotem', [1, 5, 10, 25, 50, 100]]]) add('fun', k, name, null, () => made(k), list, '');
+    for (const l of L) { const n = l.at; l.value = () => { try { return n() || 0; } catch { return 0; } }; } this.total = L.reduce((s, l) => s + l.list.length, 0); this.at = 0;
+  },
+  GROUPS: { all: 'Všechno', dig: 'Těžba', make: 'Výroba', build: 'Stavba', isle: 'Ostrov', go: 'Cestování', trade: 'Obchod', fun: 'Legrace' },
+  step: l => Game.goals[l.id] || 0, get done() { return Object.values(Game.goals).reduce((a, b) => a + b, 0); },
+  pay: i => [Math.round(30 * (i + 1) ** 1.7 / 10) * 10, i >= 2 ? 1 + Math.floor(i / 4) : 0],
+  /** Jde postup vyrobit z něčeho, co se dá sehnat? */
+  can(r) { const s = this.set ||= new Set(this.reachable()); return Object.keys(r.in).every(k => s.has(k)); },
+  /** Průběžná kontrola: pár řad za krok, aby to nebrzdilo. */
+  check(n = 14) {
+    const won = []; let kr = 0, dust = 0;
+    for (let q = 0; q < n && this.lines.length; q++) { const l = this.lines[this.at = (this.at + 1) % this.lines.length], v = l.value(); for (let i = this.step(l); i < l.list.length && v >= l.list[i]; i++) { const [a, b] = this.pay(i); Game.goals[l.id] = i + 1; kr += a; dust += b; won.push([l, l.list[i]]); } }
+    if (!won.length) return; Game.earn(kr); Home.data.dust += dust; const [l, to] = won.at(-1), gift = `Odměna ${money(kr)} kr${dust ? ` a ${dust} prachu` : ''}.`; UI.message(won.length > 1 ? `Splněné cíle: ${won.length}. ${gift}` : `Cíl splněn: ${l.name}, ${money(to)}${l.unit ? ' ' + l.unit : ''}. ${gift}`, 'good'); Sound.play('quest');
+  },  /** Řady seřazené podle toho, co je nejblíž splnění. */
+  near(group) { return this.lines.filter(l => group === 'all' || l.group === group).map(l => { const i = this.step(l), isDone = i >= l.list.length, v = l.value(), to = l.list[Math.min(i, l.list.length - 1)]; return { l, i, isDone, v, to, k: isDone ? -1 : Math.min(1, v / to) }; }).sort((a, b) => b.k - a.k); },
+};

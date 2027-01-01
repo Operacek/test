@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Kovárna hvězd</title>
+<meta name="claude:search" content="Kovárna hvězd je původní česká hra o průzkumu a továrnách. Hráč ztroskotá s výzkumnou lodí, vrtá hladký tvarovatelný terén, staví dopravníky, pece, elektrické sítě a výzkum a raketou létá mezi šesti planetami. Na konci zažehne nové slunce. Žánr: automatizace, průzkum vesmíru, přežití, pohled z boku.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c"></canvas><canvas id="over"></canvas>
+<div id="hud" hidden>
+  <div id="quest" class="box"></div>
+  <div id="right"><div id="mapbox" class="box" data-a="win:map" title="Mapa (M)"><canvas id="mini"></canvas></div><div id="place"></div><div id="power" data-a="win:power"></div><div id="tech"></div><div id="craft"></div><div id="fps"></div><div id="saved">Uloženo</div></div>
+  <div id="log"></div><div id="picks"></div><div id="toasts"></div>
+  <div id="boss" hidden><b>Strážce</b><div id="bossv" class="meter"></div></div>
+  <div id="scan" hidden></div><div id="aim" hidden></div>
+  <div id="dock">
+    <div id="vit">
+      <div class="g hp" id="hpbox" data-tip="n:hp"><span>Zdraví</span><div id="hp" class="meter"></div><b id="hpn"></b></div>
+      <div class="g air" id="airbox" data-tip="n:air"><span>Vzduch</span><div id="air" class="meter"></div><b id="airn"></b></div>
+      <div class="g jet" data-tip="n:jet"><span>Trysky</span><div id="jet" class="meter"></div><b id="jetn"></b></div>
+      <div class="g noise" id="noisebox" data-tip="n:noise"><span>Hluk</span><div id="noise" class="meter"></div><b id="noisen"></b></div>
+    </div>
+    <div id="hot"></div>
+    <div id="nav"><button data-a="win:quick"><b>Tab</b>Batoh</button><button data-a="win:craft"><b>C</b>Výroba</button><button data-a="win:build"><b>B</b>Stavba</button><button data-a="win:research"><b>T</b>Výzkum</button><button data-a="win:power"><b>P</b>Energie</button><button data-a="win:map"><b>M</b>Mapa</button><button data-a="win:menu"><b>Esc</b>Systém</button></div>
+  </div>
+  <div id="down" hidden></div>
+  <input id="chat" type="text" maxlength="160" placeholder="Zpráva spoluhráčům" aria-label="Zpráva spoluhráčům" autocomplete="off" hidden>
+</div>
+<div id="title" hidden></div>
+<div id="win" class="win" hidden><header><nav id="tabs"></nav><button data-a="close">Zavřít</button></header><div id="main"><h2 id="head"></h2><div id="body"></div><aside id="inspect" hidden></aside></div></div>
+<div id="flight" hidden></div>
+<div id="tip" hidden></div>
+<div id="load"><h1>Kovárna hvězd</h1><p id="step">Zahřívám pece</p></div>
+<script src="art/data.js"></script>
+<script src="art/items.js"></script>
+<script src="art/sprites.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/factory.js"></script>
+<script src="js/life.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/links.js"></script>
+<script src="js/net.js"></script>
+<script src="js/system.js"></script>
+<script>Main.boot().then(() => NetUI.notice());</script>
+</body>
+</html>

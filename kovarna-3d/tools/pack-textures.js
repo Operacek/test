@@ -1,0 +1,5 @@
+// Složí stažené textury do dvou obrázků na vrstvu: barva a (směr x, směr y, drsnost). Spouští tools/page.ps1.
+const names=['leafy_grass','forest_ground_04','brown_mud_03','rock_face_03','coast_sand_01','snow_02','bark_brown_02','rock_boulder_dry','concrete_wall_007','metal_plate_02','wood_planks_grey'], S=1024, mean=[];
+const img=s=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(s));i.src='/tools/src-textures/'+s;}), px=i=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,S,S);return[c,g,g.getImageData(0,0,S,S)];};
+for(const n of names){ const [d,nr,a]=await Promise.all(['d','n','a'].map(k=>img(n+'-'+k+'.jpg'))), [cd,,D]=px(d), [cn,gn,N]=px(nr), [,,A]=px(a); const m=[0,0,0]; for(let i=0;i<D.data.length;i+=4) for(let k=0;k<3;k++) m[k]+=(D.data[i+k]/255)**2.2; mean.push(m.map(v=>+(v/(S*S)).toFixed(4))); for(let i=0;i<N.data.length;i+=4) N.data[i+2]=A.data[i+1]; gn.putImageData(N,0,0); await save('tex/'+names.indexOf(n)+'c.webp',cd); await save('tex/'+names.indexOf(n)+'n.webp',cn); }
+await say('MEAN '+JSON.stringify(mean));

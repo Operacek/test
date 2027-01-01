@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Kovárna hvězd 3D</title>
+<meta name="claude:search" content="Kovárna hvězd 3D je rozestavěná česká hra z první osoby. Hráč chodí a létá na tryskách po obrovské planetě, těží stromy, kameny a rudy paprskovým vrtákem a objevuje stanice. Žánr: průzkum vesmíru, přežití, otevřený svět, podobné No Man's Sky.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="tags"></div>
+  <div id="compass"></div><div id="cross"></div><div id="aim" hidden></div><div id="scan" hidden></div><div id="brush" hidden></div><div id="hint"></div>
+  <div id="quest"></div>
+  <div id="right"><div id="place"></div><div id="fps"></div></div>
+  <div id="log"></div><div id="picks"></div>
+  <div id="vit"><div class="g hp"><span>Zdraví</span><div id="hp" class="meter"></div><b id="hpn"></b></div><div class="g jet"><span>Trysky</span><div id="jet" class="meter"></div><b id="jetn"></b></div></div>
+</div>
+<div id="warp"></div><div id="title" hidden></div>
+<div id="win" class="win" hidden></div>
+<div id="tip" hidden></div>
+<div id="load"><h1>Kovárna hvězd</h1><p id="step">Zahřívám pece</p></div>
+<script src="art/items.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/voxel.js"></script>
+<script src="js/models.js"></script>
+<script src="js/core-wasm.js"></script>
+<script src="js/rust.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/life.js"></script>
+<script src="js/home.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/market.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/town.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/main.js"></script>
+<script>Main.boot();</script>
+</body>
+</html>

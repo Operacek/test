@@ -83,7 +83,7 @@ Ve hře to propojuje `kovarna-3d/js/postavy.js`: hráč, družina, nabídka vzhl
 
 ## Kontroly
 
-Hra (každá sada končí `VSE PROSLO`): příkazy jsou v [AGENTS.md](AGENTS.md).
+Hra (každá sada končí `VSE PROSLO`): příkazy jsou v [AGENTS.md](AGENTS.md). `test-rpg.js` losuje svět i souboje, takže občas spadne na dungeonu Hrobka ticha nebo na mapě bez nepřátel. Dělal to i před hrdiny. Pusť ho znovu, a teprve když padá pořád na stejném místě, hledej chybu.
 
 Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k modely> -Page lide.html -Pre 'window.STILL=1;'`:
 

@@ -11,6 +11,13 @@ Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednodu�
 - **Aplikaci pro Windows nesestavuj, dokud si o ni autor neřekne.**
 - Autorův notebook padal do modré obrazovky. Testy pouštěj procesorem (výchozí chování `page.ps1`). Náhledy smí na RTX 5060 přes `-Gpu`, ale krátce, po jednom a nikdy, když autor zrovna hraje.
 
+## Větve na GitHubu
+
+- `main` je hlavní hra. **Nikdy do ní neukládej sám.** Slučuje se do ní, až když to autor výslovně napíše.
+- `claude-edit`: sem Claude ukládá každou svou hotovou úpravu.
+- `perplexity-edit`: sem ukládá úpravy Perplexity. Jeden pomocník nesahá do větve druhého.
+- Před novou prací si do své větve stáhni aktuální `main`.
+
 ## Soubory 3D hry (`kovarna-3d/js`)
 
 Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.

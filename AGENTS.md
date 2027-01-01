@@ -51,6 +51,7 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `zvirata.js`, `kun.js`, `sova.js` | Jezdecká zvířata: načtení modelu, kostra, shader srsti a peří, zbarvení, pohyby koně a sovy |
 | `mounty.js` | Nasedání (V), jízda, let, vítr a dech, světelná pírka, vylepšení, okno Jízdárna (N) a rychlost běhu pěšky (`Beh`) |
 | `ikony.js` | Ikony zbroje z 3D modelů, atlasy v `art/ikony`. Vyrábí je `tools/pec-ikony.js`, po změně modelu setu je potřeba upéct znovu |
+| `../css` | `base.css` a `game.css` rozložení, `theme.css` barvy a písmo, `prvky.css` ikony, Jízdárna a opravy, které musí platit nad každým vzhledem. Při změně vzhledu měň jen `theme.css` a z `index.html` nic neodebírej. Písmo musí umět češtinu |
 | `ladeni.js` | Zkušební režim (F2): záložky na zkoušení celé hry |
 | `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
 

@@ -1,0 +1,27 @@
+/* Ikony, Jízdárna a opravy, které musí platit nad každým vzhledem. Načítá se až po theme.css, při změně vzhledu tenhle soubor nech zapojený. */
+:root{--p-gold:var(--a);--p-text:var(--tx);--p-line:var(--ln);--p-font:var(--f)}
+/* posuvník Průhlednost oken v nastavení */
+.win.panel,.win.sheet,.win.dock{background:rgb(9 12 18/var(--ui-alpha,.9))}
+/* pravidlo .win button je silnější než .gbox a .slotbox, barva vzácnosti se proto vrací tady */
+.win .gbox:not(.none),.win .slotbox:not(.none){background:linear-gradient(160deg,color-mix(in srgb,var(--r,#445) 26%,#12151c),#0b0d12);border:1px solid color-mix(in srgb,var(--r,#445) 70%,transparent)}
+.win .gbox.on,.win .slotbox.on{outline:2px solid var(--p-gold);outline-offset:1px}
+/* Ikony zbroje z 3D modelů (ikony.js) a rámečky podle vzácnosti */
+.ik{display:block;width:3.2rem;height:3.2rem;flex:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.win .gear{display:grid;grid-template-columns:repeat(auto-fill,4.4rem);gap:.4rem}.win .gear .gbox{width:4.4rem;height:4.4rem;padding:.25rem}.win .worn{grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem .35rem}.win .worn .gbox{width:100%;height:auto;aspect-ratio:1;padding:.2rem;box-sizing:border-box}.win .worn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.7rem}.gbox .ik{width:100%;height:100%}.gbox .gl{padding:.5rem}.gbox b,.gbox em{text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px #000;z-index:1}
+.win .gbox:not(.none){border-width:2px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--r) 42%,#12151c),#12151c 62%,#090b0f)}
+.win .gbox.v3{box-shadow:0 0 7px color-mix(in srgb,var(--r) 45%,transparent)}.win .gbox.v4{box-shadow:0 0 11px color-mix(in srgb,var(--r) 65%,transparent)}.win .gbox.v5{box-shadow:0 0 15px color-mix(in srgb,var(--r) 80%,transparent),inset 0 0 10px color-mix(in srgb,var(--r) 35%,transparent)}
+.fotka{float:right;width:6.6rem;height:6.6rem;margin:0 0 .5rem .7rem;padding:.3rem;border:2px solid var(--r);border-radius:10px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--r) 42%,#12151c),#12151c 62%,#090b0f);box-shadow:0 0 12px color-mix(in srgb,var(--r) 45%,transparent)}.fotka .ik{width:100%;height:100%}.fotka~.stats{clear:both}.info .fotka{float:none;width:11rem;height:11rem;margin:0 auto .8rem}
+.podoby .ik{width:3.6rem;height:3.6rem}.podoby .zamk .ik{filter:grayscale(1) brightness(.55)}.kusy20{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:.35rem}.win .kusy20 button{display:grid;justify-items:center;gap:.2rem;padding:.35rem .2rem;font-size:.78rem;line-height:1.1;text-align:center}.kusy20 .ik{width:4rem;height:4rem}
+/* Jízdárna a ukazatel jízdy (mounty.js) */
+.mounti{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:.7rem;margin:.4rem 0 1.2rem}.mounti.perky{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.mounti .card{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;padding:.9rem 1rem;color:var(--p-text)}.mounti .card.on{border-color:var(--p-gold);background:rgba(232,198,117,.08)}.mounti .card b{font-family:var(--p-font);font-size:1.25rem}.mounti .card small{color:var(--p-gold)}.mounti .card p{margin:0;line-height:1.4;flex:1}.mounti .row{display:flex;flex-wrap:wrap;gap:.35rem}.mounti button{padding:.4rem .75rem}
+.kulka{display:inline-block;width:.85em;height:.85em;border-radius:50%;margin-right:.4em;vertical-align:-.08em;border:1px solid rgba(255,255,255,.35)}
+#jizda{position:absolute;left:50%;bottom:11.8rem;transform:translateX(-50%);display:grid;justify-items:center;gap:.3rem;pointer-events:none;text-shadow:0 1px 4px #000;font-family:var(--p-font)}#jizda[hidden]{display:none}#jizda b{font-size:1.5rem;color:#fff;font-variant-numeric:tabular-nums}#jizda small{font-size:.95rem;font-weight:500;opacity:.85}#jizda em{font-style:normal;font-size:1.3rem;color:var(--p-gold)}
+.pera{display:flex;gap:.3rem}.pera i{width:1.05rem;height:2.1rem;border-radius:90% 20% 90% 20%;border:1px solid rgba(190,235,255,.55);background:linear-gradient(0deg,#7fd8ff calc(var(--v)*100%),rgba(8,14,26,.65) calc(var(--v)*100%));box-shadow:0 0 calc(var(--v)*10px) rgba(110,210,255,.6)}
+.dech{width:11rem;height:.42rem;border-radius:9px;background:rgba(0,0,0,.55);overflow:hidden}.dech i{display:block;height:100%;background:linear-gradient(90deg,#d9ab55,#f2d48c)}.dech.zle i{background:#ff7a66}
+/* popisky na barevných kartách oblastí */
+.win .zone,.win .zone.on{color:#fff}.win .zone small{color:#fff;opacity:.95}.win .zone.on:disabled{opacity:.9}
+.win .rail button.on *{color:inherit;opacity:1}
+.mounti button{display:inline-flex;align-items:center}
+/* nad bojovou lištou: úskok, pak ukazatel jízdy a nad ním nápověda */
+.rpg .calm #jizda{bottom:4.2rem}.rpg #hint{bottom:13.2rem}.rpg .calm #hint{bottom:1.9rem}.rpg #jizda:has(.pera):not([hidden]){bottom:11.8rem}.rpg:has(#jizda .pera) #hint{bottom:17.6rem}

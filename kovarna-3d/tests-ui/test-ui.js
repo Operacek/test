@@ -16,10 +16,11 @@ if (UI.page === 'class') { Hero.name = 'UITester'; Clicks.pick(1); }
 UI.close();
 for (let i = 0; i < 10; i++) { Game.step(1 / 60); Game.draw(1 / 60); }
 
-// 2. Kontrola CSS proměnných elvui.css
+// 2. Kontrola, že se načetl vzhled i prvky, které na něm stojí
 const rootStyle = getComputedStyle(document.documentElement);
-const uiRadius = rootStyle.getPropertyValue('--ui-radius').trim();
-await ok('elvui.css nacteno', uiRadius.endsWith('px'), uiRadius);
+const uiBarva = rootStyle.getPropertyValue('--a').trim(), uiPrvky = rootStyle.getPropertyValue('--p-gold').trim();
+await ok('theme.css a prvky.css nacteno', !!uiBarva && !!uiPrvky, uiBarva);
+await ok('ikony, vaky, mounti a zkusebni rezim jsou zapojene', typeof Ikony === 'object' && typeof Mounty === 'object' && Ladeni.zalozky.length > 8 && ItemDB.list.some(i => i.cat === 'bag'));
 
 // 3. Existence prvků HUDu
 const hudIds = ['gw', 'gwmenu', 'bar', 'orb', 'skl', 'skr', 'stam', 'xp', 'mini', 'party', 'foe'];

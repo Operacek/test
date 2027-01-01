@@ -6,7 +6,7 @@ Závazné zadání autora pro všechny postavy, příšery, bosse, budovy i kraj
 
 - **Realismus.** Lidé musí vypadat jako živí lidé: správné proporce, skutečná kůže, jednotlivé vlasy. Nic nesmí působit jako vygenerované.
 - **Předlohy pro náladu a kvalitu:** Soulframe, Black Myth: Wukong, Warframe. Pro svět a rozhraní Guild Wars 2 a World of Warcraft. Jsou to jen předlohy, konkrétní postavy, znaky ani vzory z nich nekopírujeme.
-- **Velké MMORPG:** obří krajina, hodně lidí, příšer, bossů a obsahu. Hra smí být náročná na počítač.
+- **Velké MMORPG:** obří krajina, hodně lidí, příšer, bossů a obsahu. Hra má vypadat skvěle, ale rozběhnout se musí i na slabších grafických kartách.
 - **Nejvyšší rozlišení povrchů.** Detail musí vydržet pohled zblízka ve Full HD i 4K.
 
 ## Jak se pozná správný model
@@ -29,3 +29,13 @@ Závazné zadání autora pro všechny postavy, příšery, bosse, budovy i kraj
 3. Zkontrolovat ze všech stran i zblízka.
 4. Poslat autorovi jako otáčecí 3D náhled.
 5. **Do hry jde až po jeho schválení.** Bez něj se nezačíná ani další model.
+
+## Pořadí práce
+
+1. **Teď: lidé.** Hlavní hrdina jako muž i žena, s volbou hlavy, postavy a barev. Základní tělo ve spodním prádle, každý kus zbroje a každá zbraň je samostatný díl s vlastní fyzikou.
+2. Pohyby: chůze, běh, skok a boj lukem, mečem, dlouhým mečem, obouručním mečem, kladivem a kouzelnickou holí.
+3. Další lidé včetně dětí (jen jako obyvatelé světa), potom zvířata, zombie a příšery.
+4. Prostředí.
+5. **Potom optimalizace:** stupně detailu podle vzdálenosti, lehčí vlasy a stíny, nastavení od nízkého po nejvyšší. Cílem jsou i slabší karty, ne jen autorův počítač.
+
+Dýky ve hře nebudou, autor je 1. 1. 2027 zrušil.

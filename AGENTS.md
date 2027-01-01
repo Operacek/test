@@ -1,6 +1,6 @@
 # Pokyny pro vývojáře a AI
 
-Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednoduše.
+Hra je česky, stejně tak komentáře a texty. S autorem mluv česky a jednoduše. Začni souborem [NAVOD-PRO-AI.md](NAVOD-PRO-AI.md), vysvětluje celý projekt a jak vznikl.
 
 ## Co autor chce
 
@@ -35,6 +35,9 @@ Obyčejné skripty bez sestavování. Pořadí načtení určuje `index.html`.
 | `goals.js` | Cíle, skládají se samy z obsahu hry |
 | `town.js` | Obchodní město, obchodníci, atrakce |
 | `ui.js`, `pages.js` | Ukazatele, batoh, menu a velké nabídky |
+| `living.js`, `rpg.js`, `hud.js`, `maps.js` | Původní živé modely, most k pravidlům RPG v Rustu, ukazatele a mapy s dungeony |
+| `hrdinove.js`, `art/hrdinove` | Hráčova postava. **Vygenerované** skriptem `modely/do-hry.ps1` |
+| `postavy.js` | Zapojení hrdinů: hráč, družina, nabídka vzhledu (klávesa L) |
 | `main.js` | Úkoly, zvuk, ukládání, smyčka, klávesy |
 
 ## Jak přidat obsah
@@ -66,6 +69,7 @@ kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-town.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-planets.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-warp.js
 kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rust.js
+kovarna-3d\tools\page.ps1 -Script kovarna-3d\tools\test-rpg.js -Seconds 200
 ```
 
 ## Rust
@@ -80,7 +84,7 @@ kovarna-rust\web.ps1
 
 ## Co zbývá
 
-1. Převést do Rustu pohyb, ostrov, zvířata a nakonec grafiku. Dnes Rust počítá krajinu, kopání, rostliny a nárazy do země.
-2. Skutečné modely postav, zvířat a stromů s pohybem. Chybí načítání kostry, dnes jsou skládané v kódu.
+1. Převést do Rustu pohyb, ostrov, zvířata a nakonec grafiku. Dnes Rust počítá krajinu, kopání, rostliny, nárazy do země a pravidla RPG.
+2. Zbroj jako samostatné kusy na hrdiny, potom noví nepřátelé, lidé ve městě a zvířata ve stejné kvalitě.
 3. Plynulost na skutečné grafické kartě nikdo neměřil, testy kreslí procesor.
 4. Hra pro více hráčů. Autor ji teď **nechce řešit**, nezačínej s ní bez domluvy. Obchod ve městě zatím obstarávají postavy řízené hrou.

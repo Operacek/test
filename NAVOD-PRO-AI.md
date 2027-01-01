@@ -1,0 +1,106 @@
+# Návod pro další AI
+
+Tenhle soubor vysvětluje, co projekt je, jak vznikl, proč je udělaný zrovna takhle a jak na něm pokračovat. Přečti ho celý dřív, než cokoli změníš. Podrobnosti ke kódu hry jsou v [AGENTS.md](AGENTS.md), pravidla vzhledu ve [STYL.md](STYL.md), zdroje modelů a licence v [ASSETS.md](ASSETS.md).
+
+## Co to je
+
+Kovárna hvězd je česká RPG hra v prohlížeči: 56 map, 12 dungeonů, povolání tank, útočník a léčitel, úrovně 1 až 99, vlastní ostrov se stavbou a obchodní město. Kreslí se ve WebGL2 bez herního enginu. Pravidla RPG, krajina a nárazy běží v Rustu přeloženém do WebAssembly.
+
+| Složka | Obsah |
+|---|---|
+| `kovarna-3d` | Hra. Obyčejné skripty bez sestavování, pořadí načtení určuje `index.html` |
+| `kovarna-rust` | Jádro v Rustu. `web.ps1` ho vloží do `kovarna-3d/js/core-wasm.js` |
+| `modely` | Modelárna: hrdinové, jejich příprava, prohlížeč a přenos do hry |
+| `kovarna-hvezd` | Stará 2D verze, už se na ní nepracuje |
+
+## Spuštění
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kovarna-3d\tools\serve.ps1
+```
+
+Pak otevři http://localhost:8130. Dvojklik na `index.html` nestačí. Vzhled hrdiny je ve hře pod klávesou **L**.
+
+## Jak s autorem pracovat
+
+- Mluv česky, krátce a bez technických slov. Často diktuje hlasem, takže některá slova přijdou zkomolená.
+- **Každý nový model nebo animaci pošli nejdřív k prohlédnutí** jako otočný náhled. Do hry až po schválení.
+- Nedívej se mu na obrazovku. Co vidí, poznáš jen z fotek, které sám pošle.
+- Jeho notebook padal do modré obrazovky, proto testy a náhledy kresli **jen procesorem** (`page.ps1` bez `-Gpu`).
+- Aplikaci pro Windows nesestavuj, dokud si o ni neřekne. Hru pro více hráčů teď nechce řešit.
+- Dýky ve hře nebudou. Postavy jsou vždy oblečené, nesexualizují se a nenapodobují skutečné osoby.
+
+## Jak vznikli hrdinové
+
+Co se zkusilo a proč se to změnilo:
+
+1. **Postava vymodelovaná matematicky v Rustu** (`kovarna-rust/src/modely`). Zbroj vypadala dobře, obličej jako panenka.
+2. **Hlava ze skenu přilepená na tělo** (`modely/hlava.js`, `modely/prohlizec.html`). Autor ji odmítl, nevypadala lidsky. Oba pokusy jsou v repu jen jako historie.
+3. **Současné řešení:** jedno souvislé tělo z MakeHuman (CC0), kůže z fotek, pohyby ze záznamů skutečných lidí a vlastní výpočet kostí, vlasů i boje.
+
+### Cesta dat
+
+```
+modely/predlohy        MakeHuman síť, ovladače tvaru, kostra, pleti, záznamy pohybu CMU
+  └ modely/lide.js     složí muže a ženu, posuvníky, váhy kostí a vyhladí pohyby → lide.json, kuze/*.jpg
+     └ nastroje/stiny.js        spočítá zastínění záhybů → doplní lide.json
+     └ nastroje/vyvoz.js        vyveze síť pro Blender → blender/m.json, z.json
+        └ blender/kuze.py       póry, vrásky a svaly na síti s 856 tisíci body → kuze/n*.jpg, c*.jpg
+modely/js/*.js         kód postavy, stejný pro prohlížeč i hru
+  ├ sestav.ps1         → hrdinove.html, náhled v jednom souboru ke schválení
+  └ do-hry.ps1         → kovarna-3d/js/hrdinove.js a kovarna-3d/art/hrdinove
+```
+
+Celé to spustí `modely\priprav.ps1`. Přidej `-Blender`, když se změnil tvar těla a mají se přepočítat textury kůže. Po změně samotného kódu stačí `sestav.ps1` a `do-hry.ps1`. **`kovarna-3d/js/hrdinove.js` neupravuj ručně**, přepíše se.
+
+### Kdo co dělá v `modely/js`
+
+| Soubor | Obsah |
+|---|---|
+| `bvh.js` | Čtení záznamů pohybu a počítání s natočením (kvaterniony `Q`) |
+| `postava.js` | Vyhlazená síť, tvar z ovladačů, kosti, prsty, čtení záznamů, kosti navíc pro zkrucování paží |
+| `pohyby.js` | Ručně animovaný stoj, boj, šipka a pád. Paže, nohy a vyhýbání zbraní tělu |
+| `vlasy.js` | Vlasy, vousy a obočí vlas po vlasu |
+| `fyzika.js` | Fyzika vlasů a pláště |
+| `zbrane.js` | Modely zbraní, luk podle natažení, místa pro výstroj |
+| `kresli.js` | Shadery. Světlo je buď z ateliéru, nebo ze hry (`HRA`) |
+| `app.js` | Prohlížeč a společné jádro. `do-hry.ps1` ho dělí podle komentářů, **značky v něm neměň** |
+| `hra.js` | Jen pro hru: vybírá pohyb podle stavu hráče, skládá běh nohou s úderem rukou |
+
+Ve hře to propojuje `kovarna-3d/js/postavy.js`: hráč, družina, nabídka vzhledu a volání z `Gfx.render`. Vzhled se ukládá v `Hero.look`. Když se hrdinové nenačtou, hra kreslí původní postavy z `living.js`.
+
+### Poučení, která stála nejvíc času
+
+- **Třes postavy** dělaly záznamy s 30 snímky za vteřinu spojené rovnými čarami. Pomohlo vyhlazení v čase a kubické čtení. Výšku nad zemí počítej předem pro celý pohyb, ne v každém snímku.
+- **„Vykloubené“ ruce** měly tři příčiny: loket přeskakoval mezi dvěma řešeními, předloktí se točilo naráz a palec trčel do strany. Loket teď `pohyby.js` hledá jako polohu s nejmenším napětím v kloubech a pamatuje si předchozí.
+- **Bodnutí a zápěstí:** když čepel pokračuje ve směru předloktí, je otočení ruky nejednoznačné. Řeší to dorovnání zápěstí o zbytek úhlu, ne otočení celé ruky.
+- **Cíle rukou v klíčích jsou ve světě postavy**, ne vůči trupu. Když se posune pánev dopředu, musí se posunout i ruce.
+- **Špička na hrudi** vznikala vyhlazováním látky: síť je tam hustší, takže okolí kleslo a střed zůstal. Než něco vyhladíš, změř výsledek (`nastroje`), nehádej.
+- **Vlasy** se lámaly, když je od těla odtlačoval shader. Teď se počítá 104 vodicích pramenů v prostoru hlavy a ostatní je následují.
+- **Vlasy prosvítaly**, protože ztenčený konec vlasu spadl do kategorie chmýří.
+- Součet vah kostí po zaokrouhlení není přesně 1. Při lineárním míchání výsledek vyděl součtem, jinak je obrys roztřepený.
+- **Dívej se na výsledek zblízka a z více úhlů.** Většina chyb, které autor našel, byla na malém obrázku celé postavy neviditelná.
+
+## Kontroly
+
+Hra (každá sada končí `VSE PROSLO`): příkazy jsou v [AGENTS.md](AGENTS.md).
+
+Hrdinové, spouští se přes `kovarna-3d\tools\page.ps1 -Root <celá cesta k modely> -Page lide.html -Pre 'window.STILL=1;'`:
+
+| Skript v `modely/nastroje` | Co ověří |
+|---|---|
+| `klouby.js` | Rozsah kloubů, trhnutí, průniky zbraní tělem, obě ruce na držadle. Čísla jsou překročení meze |
+| `klepani.js` | Třes v milimetrech na snímek. Stoj 0, chůze a běh do 2 až 3 |
+| `ovladani.js` | Všechna tlačítka a 126 kombinací postav, zbraní a pohybů |
+| `foto.js` | Obrázky z libovolného pohybu, času a úhlu. Zadání je v `window.FOTO`, příklad je v souboru |
+| `foto-hra.js` | Totéž přímo ze hry, pouští se nad `kovarna-3d` |
+
+## Co není hotové
+
+1. Zápěstí se při nejprudších švizích ohne víc, než je běžné, hlavně levé u kladiva.
+2. Plynulost na skutečné grafické kartě nikdo neměřil. Hrdina má přes 100 tisíc trojúhelníků a desítky tisíc vlasů, pro slabší karty bude potřeba úsporná verze.
+3. Hrdinové chodí ve spodním prádle. Další krok je **zbroj jako samostatné kusy** připnuté na místa `MISTA` v `zbrane.js`, s vlastní fyzikou, a propojení s výbavou ve hře.
+4. Zbojníci, čarodějky a lidé ve městě jsou ještě staré modely z `living.js`.
+5. Potom podle plánu ve `STYL.md`: další lidé, děti jako obyvatelé světa, zvířata, zombie, příšery, bossové a prostředí.
+6. Převod zbytku hry do Rustu. V Rustu je krajina, nárazy a pravidla RPG, vykreslování a nabídky jsou v JavaScriptu.
+7. Autor zvažoval Unreal Engine 5, zatím se nerozhodl.

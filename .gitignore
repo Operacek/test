@@ -3,6 +3,7 @@
 !/.gitignore
 !/.github/
 !/AGENTS.md
+!/NAVOD-PRO-AI.md
 !/ASSETS.md
 !/kovarna-3d/
 !/kovarna-hvezd/
@@ -18,3 +19,8 @@ kovarna-3d/tools/src-textures/
 modely/*.bin
 modely/nahled.html
 modely/hrdina.html
+modely/hrdinove.html
+modely/blender/*.json
+*.blend
+*.blend1
+modely/blender/*.png

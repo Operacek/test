@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hrdinové: muž a žena</title>
+<style>
+:root{color-scheme:dark;--ink:#f3ead8;--mute:#b3a998;--gold:#e0b865;--pane:rgba(18,16,13,.82)}
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#15130f;color:var(--ink);font:500 14px/1.35 "Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#panel{position:fixed;left:16px;top:16px;width:272px;max-height:calc(100dvh - 190px);overflow:auto;background:var(--pane);padding:6px 14px 12px;border-radius:4px;scrollbar-width:thin}
+#hide{position:fixed;left:300px;top:16px}.closed #panel{display:none}.closed #hide{left:16px}
+fieldset{border:0;margin:0;padding:8px 0 0}legend{color:var(--mute);padding:0;float:left;width:100%;margin-bottom:5px}.row{clear:both;display:flex;flex-wrap:wrap;gap:5px}
+button{font:inherit;color:var(--ink);background:rgba(36,32,26,.9);border:1px solid rgba(224,184,101,.28);padding:6px 11px;border-radius:3px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--gold);outline:none}button.on{background:var(--gold);color:#1b150b;border-color:var(--gold)}
+input[type=color]{width:44px;height:28px;padding:1px;border:1px solid rgba(224,184,101,.5);border-radius:3px;background:none;cursor:pointer}.col{width:32px;height:28px;padding:0;border-color:transparent}.col.on{outline:2px solid var(--gold);outline-offset:2px}
+label{clear:both;display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;height:26px}input{width:100%;accent-color:var(--gold);margin:0}
+#akce{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:max-content;max-width:96vw}#akce .row{justify-content:center}.mini{padding:4px 9px;background:rgba(18,16,13,.7);border-color:transparent}.speed{width:170px;background:var(--pane);padding:0 9px;border-radius:3px}
+#stav{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--mute);font-size:18px}#stav[hidden]{display:none}
+@media(max-width:760px){#panel{width:auto;right:16px;max-height:42dvh;top:60px}#hide{left:16px}#akce{width:96vw}#akce .row{flex-wrap:nowrap;justify-content:start;overflow:auto;max-width:96vw}#akce button{white-space:nowrap}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="stav">Načítám postavy</div>
+<form id="panel" onsubmit="return false"></form>
+<button id="hide" type="button">Schovat</button>
+<div id="akce"></div>
+<!--DATA-->
+<script src="js/bvh.js"></script>
+<script src="js/postava.js"></script>
+<script src="js/pohyby.js"></script>
+<script src="js/vlasy.js"></script>
+<script src="js/zbrane.js"></script>
+<script src="js/fyzika.js"></script>
+<script src="js/kresli.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

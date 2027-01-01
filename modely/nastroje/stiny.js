@@ -1,0 +1,2 @@
+// Spočítá, jak moc je které místo těla zakryté okolím, a doplní to do lide.json.
+while(!window.ready) await slp(100); const b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)}; const d=JSON.parse(await (await fetch('/lide.json')).text()); d.ao={}; for(const k of ['m','z']){ const t=performance.now(), a=APP.bake(k); d.ao[k]=b64(a); await say(k+' stin '+a.length+' prumer '+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(0)+' '+Math.round(performance.now()-t)+' ms'); } await save('lide.json',new Blob([JSON.stringify(d)]));

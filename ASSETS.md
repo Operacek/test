@@ -80,3 +80,14 @@ Seřazeno podle toho, co nejvíc pomůže vzhledu. U každého souboru si před 
 | Hudba: klidná na průzkum, veselá do města | celá hra | [OpenGameArt](https://opengameart.org) s filtrem CC0 |
 
 Modely stahuj ve formátu **glTF (.glb)**, zvířata a postavy zhruba do 15 tisíc trojúhelníků, rostliny do 5 tisíc. Nehybné modely převede `pack-models.js`. Pro postavy a zvířata s pohybem je potřeba dopsat kostru do třídy `Herd` a shaderu `PROP_VS`.
+
+## Hrdinové (muž a žena)
+
+| Co | Zdroj | Licence |
+|---|---|---|
+| Tělo, ovladače tvaru, kostra | [MakeHuman](https://github.com/makehumancommunity/makehuman) a mpfb2 | CC0 |
+| Textury pleti | MakeHuman skins01 a skins02 | CC0 |
+| Pohyby | [CMU Motion Capture Database](http://mocap.cs.cmu.edu), převod una-dinosauria/cmu-mocap | volné použití |
+| Póry, vrásky a svaly | `modely/blender/kuze.py` v Blenderu 5.3 | vlastní |
+
+Postup: `modely/lide.js` připraví data, `modely/blender/kuze.py` textury, `modely/sestav.ps1` složí `hrdinove.html`.

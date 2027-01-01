@@ -7,9 +7,14 @@
 !/kovarna-3d/
 !/kovarna-hvezd/
 !/kovarna-rust/
+!/modely/
+!/STYL.md
 target/
 node_modules/
 *.zip
 .env
 kovarna-3d/tools/src-models/
 kovarna-3d/tools/src-textures/
+modely/*.bin
+modely/nahled.html
+modely/hrdina.html

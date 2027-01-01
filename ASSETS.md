@@ -32,6 +32,15 @@ Také z Poly Haven, licence CC0. Originály leží v `kovarna-3d/tools/src-model
 | Lavice, piknikový stůl, truhlík, rostlina | [painted_wooden_bench](https://polyhaven.com/a/painted_wooden_bench), [wooden_picnic_table](https://polyhaven.com/a/wooden_picnic_table), [planter_box_01](https://polyhaven.com/a/planter_box_01), [potted_plant_04](https://polyhaven.com/a/potted_plant_04) |
 | Kachna, kočka, žralok, velryba | [rubber_duck_toy](https://polyhaven.com/a/rubber_duck_toy), [concrete_cat_statue](https://polyhaven.com/a/concrete_cat_statue), [bronze_shark_statue](https://polyhaven.com/a/bronze_shark_statue), [bronze_whale_statue](https://polyhaven.com/a/bronze_whale_statue) |
 
+### Lidé, zvířata a skeny
+
+| Co | Zdroj | Licence |
+|---|---|---|
+| Zvířata ve hře | [Fur Loop](https://github.com/offbyone1/fur-loop) | CC0 |
+| Lidé ve hře | [VALID](https://github.com/c-frame/valid-avatars-glb), Tiffany Do | MIT |
+| Stromy, keře, kámen | Poly Haven: island_tree_02, fir_sapling, shrub_03, shrub_sorrel_01, rock_09 | CC0 |
+| Obličej návrhu hrdiny (modely/hrdina.html, zatím mimo hru) | Infinite, 3D Head Scan by Lee Perry-Smith, www.ir-ltd.net | CC BY 3.0, autora je nutné uvést |
+
 ### Ostatní
 
 - **Ikony předmětů** (`kovarna-3d/art/items.webp`): vlastní, vyrábí je `kovarna-hvezd/tools/bake.ps1`.

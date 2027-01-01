@@ -1,9 +1,9 @@
 # Otevre stranku z teto slozky v Edge bez okna, spusti v ni skript a ulozi, co skript posle.
 # Skript vola say(text), save(cesta, platno|blob|text) a na konci done().
-param([string]$Page = 'index.html', [string]$Script = '', [int]$Seconds = 55, [string]$Query = '', [string]$Pre = '', [string]$Size = '1280,800', [string]$Out = '', [string]$Flags = '', [switch]$Gpu)
+param([string]$Page = 'index.html', [string]$Script = '', [int]$Seconds = 55, [string]$Query = '', [string]$Pre = '', [string]$Size = '1280,800', [string]$Out = '', [string]$Flags = '', [string]$Root = '', [switch]$Gpu)
 # Bez -Gpu kresli procesor. Soubeh s rozehranou hrou tak nikdy nepretizi ovladac grafiky.
 if (-not $Gpu) { $Flags += ' --use-angle=swiftshader --enable-unsafe-swiftshader' }
-$root = Split-Path $PSScriptRoot -Parent; if (-not $Out) { $Out = $root }
+$root = if ($Root) { $Root } else { Split-Path $PSScriptRoot -Parent }; if (-not $Out) { $Out = $root }
 $port = 20000 + (Get-Random -Maximum 20000); $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Start()
 $ud = Join-Path ([IO.Path]::GetTempPath()) ('kovarna-' + [Guid]::NewGuid().ToString('N'))
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1

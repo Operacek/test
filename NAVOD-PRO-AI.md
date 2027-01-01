@@ -169,3 +169,15 @@ Každé zaměření má 20 setů a každý set osm samostatných kusů: helma, n
 - Podobu předmětu určuje `Podoba.kusu()` z jeho úrovně. Zrcadlo podob mění jen vzhled: podobu odemkne získaný předmět, platí pro jedno zaměření, stojí zlato, schovat kus je zdarma.
 - Další záložka zkušebního režimu je jeden řádek v `Ladeni.zalozky`.
 - Všechny sety vyrobíš příkazem `sety.py -- <složka modely> zapec valecnik paladin mag carodej vyvolavac lucistrelec druid /znovu`, trvá to asi půl hodiny, ve třech souběžných dávkách kolem deseti minut.
+
+## Předměty z databáze (`items`)
+
+Tabulky navrhlo Perplexity, do hry je zapojuje `items/bridge.js`:
+
+- Všechno leží v jednom batohu `Game.player.inv`. Zbraň nebo zbroj se z něj tlačítkem přidá do výbavy, kterou počítá Rust (`rpg_add`). Sílu určuje úroveň a vzácnost, sloupce `attack` a `armor` jsou zatím orientační.
+- Kořist padá z nepřátel (`Veci.korist`). Nejde koupit, jinak by se na výrobě dalo vydělávat bez hraní.
+- Suroviny `m_*` se dělají v dílně z věcí, které ve hře už byly: z rudy drť, z ní ingot a slitina.
+- Výroba jde jen v dílně na ostrově, obchod jen ve městě. Platí se zlatem. Zdarma rozdává předměty jen zkušební režim (F2).
+- Lektvary síly, rychlosti a odolnosti počítá Rust (`rpg_drink`).
+- Bydlení, dekorace, sedla a mazlíčci jsou zatím jen do sbírky. Čekají na stavění domů.
+- `js/data.js` hra nenačítá. Je tu jako vzor pro `tools/test-data.js`, dokud autor nepotvrdí, že je všechno v pořádku. Potom smaž obojí.

@@ -43,12 +43,12 @@ l_riftgrazer_claw;Spár stínouna;;;;;1;19;6;;;;;
 l_riftgrazer_gland;Žláza stínouna;;;;;2;19;12;;;;;
 l_riftgrazer_heart;Srdce stínouna;;;;;3;19;30;;;;;
 l_riftgrazer_essence;Esence stínouna;;;;;4;19;60;;;;;
-l_icegrazer_hide;Kůže jínka;;;;;;22;4;;;;;
-l_icegrazer_fang;Kel jínka;;;;;1;22;6;;;;;
-l_icegrazer_claw;Spár jínka;;;;;1;22;6;;;;;
-l_icegrazer_gland;Žláza jínka;;;;;2;22;12;;;;;
-l_icegrazer_heart;Srdce jínka;;;;;3;22;30;;;;;
-l_icegrazer_essence;Esence jínka;;;;;4;22;60;;;;;
+l_icegrazer_hide;Kůže jíňka;;;;;;22;4;;;;;
+l_icegrazer_fang;Kel jíňka;;;;;1;22;6;;;;;
+l_icegrazer_claw;Spár jíňka;;;;;1;22;6;;;;;
+l_icegrazer_gland;Žláza jíňka;;;;;2;22;12;;;;;
+l_icegrazer_heart;Srdce jíňka;;;;;3;22;30;;;;;
+l_icegrazer_essence;Esence jíňka;;;;;4;22;60;;;;;
 l_ashgrazer_hide;Kůže popeláře;;;;;;25;4;;;;;
 l_ashgrazer_fang;Kel popeláře;;;;;1;25;6;;;;;
 l_ashgrazer_claw;Spár popeláře;;;;;1;25;6;;;;;
@@ -177,7 +177,7 @@ f_5;Mechová polévka;;;;;1;;19;;;food;1;l_guard_hide:1,m_11_crush:1
 f_6;Křupavý ledovec;;;;;1;;22;;;food;1;l_glimmer_hide:1,m_11_crush:1
 f_7;Karamelové jablko;;;;;1;;25;;;food;1;l_grazer_hide:1,m_11_crush:1
 f_8;Dušená zelenina;;;;;2;;28;;;food;2;l_crawler_hide:1,m_11_crush:1
-f_9;Sýrová bochánka;;;;;2;;31;;;food;2;l_jelly_hide:1,m_11_crush:1
+f_9;Sýrový bochánek;;;;;2;;31;;;food;2;l_jelly_hide:1,m_11_crush:1
 f_10;Hřejivý čaj;;;;;2;;34;;;food;2;l_riftgrazer_hide:1,m_11_crush:1
 f_11;Bylinkový nápoj;;;;;2;;37;;;food;2;l_ashgrazer_hide:1,m_11_crush:1
 f_12;Pohádkový perník;;;;;3;;40;;;food;2;l_guard_hide:1,m_11_crush:1
@@ -189,7 +189,7 @@ f_17;Žárová omáčka;;;;;4;;55;;;food;3;l_riftgrazer_hide:1,m_11_crush:1
 f_18;Krystalový cukr;;;;;4;;58;;;food;3;l_ashgrazer_hide:1,m_11_crush:1
 f_19;Noční čokoláda;;;;;4;;61;;;food;3;l_guard_hide:1,m_11_crush:1
 f_20;Smažený kamenec;;;;;5;;64;;;food;3;l_glimmer_hide:1,m_11_crush:1
-f_21;Vznášející knedlík;;;;;5;;67;;;food;3;l_grazer_hide:1,m_11_crush:1
+f_21;Vznášející se knedlík;;;;;5;;67;;;food;3;l_grazer_hide:1,m_11_crush:1
 f_22;Palačinka se světlem;;;;;5;;70;;;food;3;l_crawler_hide:1,m_11_crush:1
 f_23;Hvězdný med;;;;;5;;73;;;food;3;l_jelly_hide:1,m_11_crush:1
 `);
@@ -198,7 +198,7 @@ mount_0;Sedlo: Prase;;;;;1;;200;;;;;l_grazer_heart:1,m_11_alloy:2
 mount_1;Sedlo: Mechovec;;;;;2;11;600;;;;;l_crawler_heart:1,m_11_alloy:2
 mount_2;Sedlo: Skřelout;;;;;3;21;1800;;;;;l_jelly_heart:1,m_11_alloy:2
 mount_3;Sedlo: Pancéřník;;;;;4;31;5400;;;;;l_riftgrazer_heart:1,m_11_alloy:2
-mount_4;Sedlo: Jínek;;;;;5;41;16200;;;;;l_ashgrazer_heart:1,m_11_alloy:2
+mount_4;Sedlo: Jíněk;;;;;5;41;16200;;;;;l_ashgrazer_heart:1,m_11_alloy:2
 mount_5;Sedlo: Stínoun;;;;;5;51;48600;;;;;l_guard_heart:1,m_11_alloy:2
 `);
 ItemDB.table('pet', `
